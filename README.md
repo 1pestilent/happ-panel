@@ -20,7 +20,7 @@
 Скачайте `.apk` из раздела Releases и установите:
 
 ```sh
-apk add --allow-untrusted /tmp/happ-panel-1.0.0-r1.apk
+apk add --allow-untrusted /tmp/happ-panel-*.apk
 ```
 
 После установки выполняется `/root/happ-panel-apply.sh`, который применяет настройки из `/etc/config/happ-panel`.

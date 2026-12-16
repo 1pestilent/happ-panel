@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=happ-panel
 PKG_VERSION:=1.0.0
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKGARCH:=all
 PKG_LICENSE:=MIT
 PKG_MAINTAINER:=1pestilent

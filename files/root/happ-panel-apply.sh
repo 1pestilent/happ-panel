@@ -83,7 +83,9 @@ DNS_FILE=/root/.happ-panel-dns
 OLD_DNS=$(sed -n '1p' "$DNS_FILE" 2>/dev/null)
 OLD_IP=$(sed -n '2p' "$DNS_FILE" 2>/dev/null)
 if [ -n "$OLD_DNS" ] && [ "$OLD_DNS" != "off" ]; then
-    uci -q del_list "dhcp.@dnsmasq[0].address=/$OLD_DNS/$OLD_IP"
+    if [ "$OLD_DNS" != "$DNS_NAME" ] || [ "$OLD_IP" != "$ROUTER_IP" ]; then
+        uci -q del_list "dhcp.@dnsmasq[0].address=/$OLD_DNS/$OLD_IP"
+    fi
 fi
 if ! is_off "$DNS_NAME"; then
     if ! uci show dhcp 2>/dev/null | grep -qF "/$DNS_NAME/$ROUTER_IP"; then
