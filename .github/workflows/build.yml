@@ -1,0 +1,46 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build package
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_URL="https://downloads.openwrt.org/releases/25.12.6/targets/mediatek/filogic/openwrt-sdk-25.12.6-mediatek-filogic_gcc-14.3.0_musl.Linux-x86_64.tar.zst"
+          curl -fsSL "$SDK_URL" -o /tmp/sdk.tar.zst
+          tar --zstd -xf /tmp/sdk.tar.zst -C /tmp
+          SDK_DIR=$(find /tmp -maxdepth 1 -type d -name 'openwrt-sdk-*' | head -n 1)
+          echo "SDK_DIR=$SDK_DIR"
+          mkdir -p "$SDK_DIR/package/happ-panel"
+          cp -a Makefile files "$SDK_DIR/package/happ-panel/"
+          cd "$SDK_DIR"
+          make defconfig
+          make package/happ-panel/compile V=s
+          find bin -name 'happ-panel*.apk' -print -exec cp {} "$GITHUB_WORKSPACE/" \;
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: happ-panel-apk
+          path: happ-panel*.apk
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: happ-panel*.apk

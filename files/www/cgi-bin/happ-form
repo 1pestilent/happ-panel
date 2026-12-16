@@ -1,0 +1,1295 @@
+#!/usr/bin/ucode
+'use strict';
+
+import { popen, stdin } from 'fs';
+import { urldecode } from 'luci.http';
+import { connect } from 'ubus';
+
+const SESSION_DIR = '/tmp/happ-sessions';
+const SESSION_TTL = 2592000;
+let last_sub_userinfo = '';
+
+function sh_quote(s) {
+	return "'" + replace(s, "'", "'\\''") + "'";
+}
+
+function run(cmd) {
+	let p = popen(cmd);
+	if (!p)
+		return '';
+	let out = p.read('all');
+	p.close();
+	return out;
+}
+
+function esc(s) {
+	return replace(replace(replace(replace(s, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;');
+}
+
+function page(title, body) {
+	return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(title) + '</title><style>'
+		+ 'body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:880px;margin:0 auto;padding:24px;line-height:1.5;background:#f5f6f8;color:#1d2330}'
+		+ '.card{background:#fff;border-radius:14px;padding:18px 20px;margin:16px 0;box-shadow:0 2px 10px rgba(0,0,0,.06)}'
+		+ 'h1{font-size:1.55rem;margin:0 0 10px}h2{font-size:1.15rem;margin:0 0 10px}h3{font-size:1rem;margin:14px 0 8px}'
+		+ 'a{color:#2563eb}code{background:#f1f3f5;padding:1px 5px;border-radius:5px}'
+		+ '.btn{display:inline-block;padding:8px 13px;margin:4px 6px 4px 0;border-radius:9px;background:#2563eb;color:#fff;text-decoration:none;font-weight:600;border:none;cursor:pointer;font-size:.95rem}'
+		+ '.btn.secondary{background:#e5e7eb;color:#111827}.btn.danger{background:#dc2626;color:#fff}'
+		+ '.btn.small{padding:6px 10px;margin:0;font-size:.85rem}'
+		+ '.busy-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:9999}'
+		+ '.busy-overlay[hidden]{display:none}'
+		+ '.busy-box{background:#fff;color:#1d2330;border-radius:14px;padding:22px 26px;display:flex;flex-direction:column;align-items:center;gap:14px;min-width:220px;max-width:calc(100% - 40px);box-shadow:0 12px 40px rgba(0,0,0,.35);font-weight:600;text-align:center}'
+		+ '.spinner{width:38px;height:38px;border:4px solid #dbe3ee;border-top-color:#2563eb;border-radius:50%;animation:spin .8s linear infinite}'
+		+ '@keyframes spin{to{transform:rotate(360deg)}}'
+		+ 'label{display:block;margin:10px 0;font-weight:600}'
+		+ 'input[type=password],input[type=text]{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:9px;border:1px solid #cbd5e1;font-size:1rem;margin-top:4px;font-weight:400}'
+		+ 'table{width:100%;border-collapse:collapse}td,th{padding:9px 6px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:middle}'
+		+ '.note{color:#555;font-size:.9rem}.chip{display:inline-block;padding:2px 8px;border-radius:99px;background:#dcfce7;color:#166534;font-size:.82rem;font-weight:600}'
+		+ '.msg{padding:12px 14px;border-radius:10px;margin:12px 0;font-weight:600}'
+		+ '.msg.ok{background:#dcfce7;color:#166534}.msg.error{background:#fee2e2;color:#991b1b}.msg.warn{background:#fef3c7;color:#92400e}'
+		+ '.result{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:12px;margin:0 0 14px 0;border:1px solid transparent;box-shadow:0 2px 10px rgba(0,0,0,.05);font-weight:500}'
+		+ '.result.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}.result.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}.result.error{background:#fef2f2;border-color:#fecaca;color:#991b1b}'
+		+ '.result-icon{flex:none;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;background:rgba(0,0,0,.06)}'
+		+ '.result-body{flex:1;min-width:0}.result-title{font-weight:700;margin-bottom:2px}.result-text{font-weight:500;line-height:1.4;word-break:break-word}'
+		+ '.result-close{flex:none;background:none;border:none;color:inherit;font-size:1.35rem;line-height:1;cursor:pointer;opacity:.65;padding:0 2px}.result-close:hover{opacity:1}'
+		+ '.subbox{border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin:10px 0}'
+		+ '.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}'
+		+ '.stat{padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e5e7eb}'
+		+ '.stat-label{font-size:.78rem;color:#64748b;text-transform:uppercase;letter-spacing:.04em;font-weight:700}'
+		+ '.stat-value{font-size:1.2rem;font-weight:700;margin:4px 0;word-break:break-word}'
+		+ '.stat-sub{font-size:.85rem;color:#64748b;line-height:1.35}'
+		+ '.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:.95rem}'
+		+ '.badge.on{background:#dcfce7;color:#166534}.badge.off{background:#fee2e2;color:#991b1b}'
+		+ '.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.section-head h2{margin:0}'
+		+ '.sub-item{display:grid;grid-template-columns:minmax(0,1fr) 330px auto;align-items:center;gap:16px;padding:14px 16px;border:1px solid #e5e7eb;border-radius:12px;margin-top:10px}'
+		+ '.sub-main{min-width:0;flex:1}.sub-name{font-weight:700;font-size:1.05rem;word-break:break-word}'
+		+ '.sub-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.traffic{display:flex;align-items:center;gap:8px;flex:0 0 auto}'
+		+ '.traffic-bar{flex:none;width:150px;height:8px;border-radius:99px;background:#e5e7eb;overflow:hidden}'
+		+ '.traffic-fill{display:block;height:100%;background:#2563eb;border-radius:99px}.traffic-fill.warn{background:#d97706}.traffic-fill.danger{background:#dc2626}'
+		+ '.traffic-bar.unlimited{background:repeating-linear-gradient(45deg,#e5e7eb,#e5e7eb 6px,#f8fafc 6px,#f8fafc 12px)}'
+		+ '.traffic-text{font-size:.85rem;color:#64748b;white-space:nowrap}'
+		+ '@media(max-width:780px){.sub-item{grid-template-columns:1fr}.traffic{grid-column:1}.sub-actions{grid-column:1}}'
+		+ '.sub-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}'
+		+ '.sub-actions{display:flex;gap:8px;flex-wrap:wrap}.sub-actions .btn{margin:0}'
+		+ '.sub-empty{color:#64748b;margin:10px 0}.badge.warn{background:#fef3c7;color:#92400e}'
+		+ '.ping-result{display:inline-block;margin-left:8px;font-size:.9rem;font-weight:600;min-width:80px;color:#64748b}'
+		+ '.ping-result.ok{color:#166534}.ping-result.warn{color:#92400e}.ping-result.error{color:#991b1b}'
+		+ '.server-group{border:1px solid #e5e7eb;border-radius:12px;margin:10px 0;overflow:hidden;background:#fff}'
+		+ '.server-group-head{display:flex;align-items:center;gap:10px;padding:11px 14px;background:#f8fafc;cursor:pointer;font-weight:700;list-style:none}'
+		+ '.server-group-head::-webkit-details-marker{display:none}'
+		+ '.server-group-head::before{content:"▸";flex:none;transition:transform .15s;font-size:.9rem;color:#64748b}'
+		+ 'details.server-group[open] > .server-group-head::before{transform:rotate(90deg)}'
+		+ '.server-group-name{flex:1;min-width:0;word-break:break-word}.server-group-count{font-weight:600;font-size:.9rem;color:#64748b}'
+		+ '.server-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid #e5e7eb}'
+		+ '.server-info{min-width:0;flex:1}.server-info b{display:block;word-break:break-word}.server-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.server-actions .btn{margin:0}'
+		+ '.server-title{display:flex;align-items:flex-start;gap:6px}.server-title b{min-width:0}.star-btn{flex:none;background:none;border:none;padding:0;margin:0;cursor:pointer;font-size:1.2rem;line-height:1.1;color:#94a3b8}.star-btn:hover,.star-btn.active{color:#f59e0b}'
+		+ 'dialog.modal{border:none;border-radius:14px;padding:0;max-width:560px;width:calc(100% - 32px);background:#fff;color:#1d2330;box-shadow:0 12px 40px rgba(0,0,0,.35)}'
+		+ 'dialog.modal::backdrop{background:rgba(0,0,0,.45)}.modal-body{padding:20px 22px}.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}'
+		+ '@media(prefers-color-scheme:dark){body{background:#111418;color:#e8eaed}.card{background:#1b2027;box-shadow:none}code{background:#2b3440}.note{color:#a9b1bd}a{color:#8ab4f8}.btn.secondary{background:#2b3440;color:#e8eaed}input{background:#111418;color:#e8eaed}td,th{border-color:#30363d}.chip{background:#14532d;color:#bbf7d0}.subbox{border-color:#30363d}.stat{background:#111418;border-color:#30363d}.stat-label,.stat-sub{color:#a9b1bd}.badge.on{background:#14532d;color:#bbf7d0}.badge.off{background:#450a0a;color:#fecaca}.badge.warn{background:#78350f;color:#fde68a}.sub-item{border-color:#30363d}.sub-empty{color:#a9b1bd}.ping-result{color:#a9b1bd}.ping-result.ok{color:#bbf7d0}.ping-result.warn{color:#fde68a}.ping-result.error{color:#fecaca}.traffic-bar{background:#30363d}.traffic-bar.unlimited{background:repeating-linear-gradient(45deg,#30363d,#30363d 6px,#1b2027 6px,#1b2027 12px)}.traffic-text{color:#a9b1bd}.server-group{background:#1b2027;border-color:#30363d}.server-group-head{background:#111418}.server-group-head::before{color:#a9b1bd}.server-group-count{color:#a9b1bd}.server-row{border-color:#30363d}.busy-box{background:#1b2027;color:#e8eaed}.spinner{border-color:#30363d;border-top-color:#60a5fa}.result.ok{background:#052e16;border-color:#166534;color:#bbf7d0}.result.warn{background:#451a03;border-color:#92400e;color:#fde68a}.result.error{background:#450a0a;border-color:#991b1b;color:#fecaca}dialog.modal{background:#1b2027;color:#e8eaed}}'
+		+ '</style></head><body><h1>' + esc(title) + '</h1>' + body
+		+ '<div id="busyOverlay" class="busy-overlay" hidden role="status" aria-live="polite"><div class="busy-box"><div class="spinner"></div><div id="busyText">Выполняется…</div></div></div>'
+		+ `
+<script>
+(function() {
+  var overlay = document.getElementById('busyOverlay');
+  var text = document.getElementById('busyText');
+  var busy = false;
+  if (!overlay || !text) return;
+  document.addEventListener('submit', function(ev) {
+    if (busy) {
+      ev.preventDefault();
+      return;
+    }
+    busy = true;
+    var action = '';
+    if (ev.submitter && ev.submitter.name === 'action') {
+      action = ev.submitter.value;
+    } else {
+      var hidden = ev.target.querySelector('input[name="action"]');
+      if (hidden) action = hidden.value;
+    }
+    var msg = 'Выполняется…';
+    if (action === 'login') msg = 'Вход…';
+    else if (action === 'logout') msg = 'Выход…';
+    else if (action.indexOf('refresh:') === 0) msg = 'Обновляем серверы…';
+    else if (action.indexOf('select:') === 0) msg = 'Переключаем сервер…';
+    else if (action.indexOf('priority:') === 0) msg = 'Меняем приоритет…';
+    else if (action.indexOf('ping:') === 0) msg = 'Проверяем сервер…';
+    else if (action.indexOf('delete:') === 0) msg = 'Удаляем подписку…';
+    else if (action === 'add') msg = 'Добавляем подписку и загружаем серверы…';
+    else if (action === 'vpn_off') msg = 'Отключаем VPN…';
+    else if (action === 'vpn_on') msg = 'Включаем VPN…';
+    else if (action === 'autostart_off') msg = 'Отключаем автозапуск…';
+    else if (action === 'autostart_on') msg = 'Включаем автозапуск…';
+    else if (action === 'reboot') msg = 'Перезагружаем роутер…';
+    else if (action === 'updatevpn') msg = 'Обновляем серверы…';
+    else if (action === 'updatepackages') msg = 'Обновляем пакеты…';
+    text.textContent = msg;
+    overlay.hidden = false;
+  });
+  document.querySelectorAll('.result-close').forEach(function(btn) {
+    btn.addEventListener('click', function() { btn.parentElement.remove(); });
+  });
+  document.querySelectorAll('.result.ok').forEach(function(el) {
+    setTimeout(function() {
+      el.style.transition = 'opacity .3s';
+      el.style.opacity = '0';
+      setTimeout(function() { el.remove(); }, 350);
+    }, 9000);
+  });
+  function checkNode(btn) {
+    var id = btn.getAttribute('data-node');
+    var out = document.getElementById('ping-' + id);
+    if (!out || btn.disabled) return Promise.resolve();
+    btn.disabled = true;
+    out.className = 'ping-result';
+    out.textContent = 'проверяем…';
+    return fetch('/cgi-bin/happ-form', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'action=' + encodeURIComponent('ping:' + id) + '&format=json'
+    }).then(function(r) { return r.text(); }).then(function(t) {
+      showCheckResult(out, t);
+    }).catch(function() {
+      out.className = 'ping-result error';
+      out.textContent = 'ошибка';
+    }).finally(function() {
+      btn.disabled = false;
+    });
+  }
+  function showCheckResult(out, t) {
+    var j = null;
+    try { j = JSON.parse(t); } catch (e) {}
+    if (!j) {
+      out.className = 'ping-result error';
+      out.textContent = 'ошибка';
+      return;
+    }
+    if (j.ok) {
+      var lat = parseFloat(j.latency);
+      out.className = 'ping-result ok';
+      out.textContent = isNaN(lat) ? (j.text || 'ok') : lat.toFixed(1) + ' мс';
+    } else {
+      out.className = 'ping-result warn';
+      out.textContent = j.text || 'не отвечает';
+    }
+  }
+  document.querySelectorAll('.ping-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() { checkNode(btn); });
+  });
+  var checkAllBtn = document.getElementById('checkAllBtn');
+  if (checkAllBtn) {
+    checkAllBtn.addEventListener('click', function() {
+      if (checkAllBtn.disabled) return;
+      checkAllBtn.disabled = true;
+      var oldText = checkAllBtn.textContent;
+      checkAllBtn.textContent = 'Проверяем…';
+      var btns = Array.prototype.slice.call(document.querySelectorAll('.ping-btn'));
+      Promise.all(btns.map(function(btn) { return checkNode(btn); })).finally(function() {
+        checkAllBtn.disabled = false;
+        checkAllBtn.textContent = oldText;
+      });
+    });
+  }
+  var checkCurrentBtn = document.getElementById('checkCurrentBtn');
+  if (checkCurrentBtn) {
+    checkCurrentBtn.addEventListener('click', function() {
+      var out = document.getElementById('currentCheckResult');
+      if (!out || checkCurrentBtn.disabled) return;
+      checkCurrentBtn.disabled = true;
+      out.className = 'ping-result';
+      out.textContent = 'проверяем…';
+      fetch('/cgi-bin/happ-form', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'action=checkcurrent&format=json'
+      }).then(function(r) { return r.text(); }).then(function(t) {
+        showCheckResult(out, t);
+      }).catch(function() {
+        out.className = 'ping-result error';
+        out.textContent = 'ошибка';
+      }).finally(function() {
+        checkCurrentBtn.disabled = false;
+      });
+    });
+  }
+  window.addEventListener('pageshow', function() {
+    busy = false;
+    overlay.hidden = true;
+  });
+})();
+</script></body></html>`;
+}
+
+function respond(title, body) {
+	print('Content-Type: text/html; charset=utf-8\r\n');
+	print('Cache-Control: no-store\r\n\r\n');
+	print(page(title, body));
+	exit(0);
+}
+
+function respond_json(obj) {
+	print('Content-Type: application/json; charset=utf-8\r\n');
+	print('Cache-Control: no-store\r\n\r\n');
+	print(sprintf('%J', obj));
+	exit(0);
+}
+
+function parse_form(body) {
+	let out = {};
+	for (let pair in split(body, '&')) {
+		if (!length(pair))
+			continue;
+		let i = index(pair, '=');
+		let k = i < 0 ? pair : substr(pair, 0, i);
+		let v = i < 0 ? '' : substr(pair, i + 1);
+		out[urldecode(replace(k, '+', ' '))] = urldecode(replace(v, '+', ' '));
+	}
+	return out;
+}
+
+function get_cookie_token() {
+	let ck = trim(run('printf %s "$HTTP_COOKIE"'));
+	if (!length(ck))
+		return '';
+	for (let part in split(ck, ';')) {
+		let s = trim(part);
+		if (substr(s, 0, 10) == 'happ_auth=')
+			return substr(s, 10);
+	}
+	return '';
+}
+
+function session_valid(token) {
+	if (!length(token) || !match(token, /^[0-9a-f]{64}$/))
+		return false;
+	let raw = trim(run('cat ' + SESSION_DIR + '/' + token + ' 2>/dev/null'));
+	if (!length(raw))
+		return false;
+	let now = int(trim(run('date +%s')));
+	return int(raw) > now;
+}
+
+function create_session() {
+	run('mkdir -p ' + SESSION_DIR + '; chmod 700 ' + SESSION_DIR);
+	let token = trim(run('dd if=/dev/urandom bs=32 count=1 2>/dev/null | sha256sum | cut -c1-64'));
+	if (!match(token, /^[0-9a-f]{64}$/))
+		token = trim(run("sha256sum /proc/sys/kernel/random/uuid | cut -c1-64"));
+	let exp = int(trim(run('date +%s'))) + SESSION_TTL;
+	run("printf '%s\\n' '" + exp + "' > " + SESSION_DIR + '/' + token + '; chmod 600 ' + SESSION_DIR + '/' + token);
+	return token;
+}
+
+function destroy_session(token) {
+	if (length(token) && match(token, /^[0-9a-f]{64}$/))
+		run('rm -f ' + SESSION_DIR + '/' + token);
+}
+
+function respond_login_redirect(token) {
+	print('Status: 303 See Other\r\n');
+	print('Location: /cgi-bin/happ-form\r\n');
+	print('Set-Cookie: happ_auth=' + token + '; Path=/; Max-Age=' + SESSION_TTL + '; HttpOnly; SameSite=Strict\r\n');
+	print('Cache-Control: no-store\r\n\r\n');
+	exit(0);
+}
+
+function respond_logout_redirect() {
+	print('Status: 303 See Other\r\n');
+	print('Location: /cgi-bin/happ-form\r\n');
+	print('Set-Cookie: happ_auth=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict\r\n');
+	print('Cache-Control: no-store\r\n\r\n');
+	exit(0);
+}
+
+function render_login(msg) {
+	let m = length(msg) ? '<div class="msg error">' + esc(msg) + '</div>' : '';
+	let body = '<div class="card">' + m
+		+ '<form method="post" action="/cgi-bin/happ-form" autocomplete="on">'
+		+ '<label for="username">Пользователь <input id="username" type="text" name="username" value="root" autocomplete="username" readonly></label>'
+		+ '<label for="password">Пароль <input id="password" type="password" name="password" required autofocus autocomplete="current-password"></label>'
+		+ '<button class="btn" name="action" value="login">Войти</button>'
+		+ '</form><p class="note">После входа браузер запоминает сессию на 30 дней. Сама панель пароль не хранит, но менеджер паролей браузера может его сохранить. На роутере сессия живёт в RAM и сбрасывается при перезагрузке.</p></div>';
+	respond('Вход в панель VPN', body);
+}
+
+function get_happ_status() {
+	let raw = trim(run('/usr/bin/happ-proxy ctl status 2>/dev/null'));
+	if (!length(raw))
+		return null;
+	try {
+		return json(raw);
+	} catch (e) {
+		return null;
+	}
+}
+
+function happ_sub_status(id) {
+	let st = get_happ_status();
+	if (st && type(st.subscriptions) == 'array') {
+		for (let s in st.subscriptions)
+			if (s && s.id == id)
+				return s;
+	}
+	return null;
+}
+
+function format_msk_time(iso) {
+	let m = match(iso, /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+	if (!m)
+		return '';
+	let y = int(m[1]), mo = int(m[2]), d = int(m[3]), h = int(m[4]), mi = int(m[5]);
+	if (y < 2000)
+		return '';
+	h += 3;
+	if (h >= 24) {
+		h -= 24;
+		d += 1;
+		let dim = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+		if (y % 4 == 0 && (y % 100 != 0 || y % 400 == 0))
+			dim[1] = 29;
+		if (d > dim[mo - 1]) {
+			d = 1;
+			mo += 1;
+			if (mo > 12) {
+				mo = 1;
+				y += 1;
+			}
+		}
+	}
+	return sprintf('%02d.%02d.%04d %02d:%02d', d, mo, y, h, mi);
+}
+
+function parse_userinfo(str) {
+	let r = { upload: 0, download: 0, total: 0, expire: 0, used: 0 };
+	for (let part in split(str, ';')) {
+		let pos = index(part, '=');
+		if (pos < 0)
+			continue;
+		let k = trim(substr(part, 0, pos));
+		let v = int(trim(substr(part, pos + 1))) || 0;
+		if (k == 'upload')
+			r.upload = v;
+		else if (k == 'download')
+			r.download = v;
+		else if (k == 'total')
+			r.total = v;
+		else if (k == 'expire')
+			r.expire = v;
+	}
+	r.used = r.upload + r.download;
+	return r;
+}
+
+function format_traffic_bytes(n) {
+	if (n >= 1000000000)
+		return sprintf('%.1f ГБ', n / 1000000000.0);
+	if (n >= 1000000)
+		return sprintf('%.1f МБ', n / 1000000.0);
+	if (n >= 1000)
+		return sprintf('%.0f КБ', n / 1000.0);
+	return int(n) + ' Б';
+}
+
+function render_traffic(sub) {
+	if (!sub || !length(sub.userinfo))
+		return '';
+	let ui = parse_userinfo(sub.userinfo);
+	let used = ui.used;
+	if (ui.total > 0) {
+		let pct = used * 100.0 / ui.total;
+		let width = pct > 100 ? 100 : pct;
+		let cls = (pct >= 95) ? ' danger' : ((pct >= 80) ? ' warn' : '');
+		let txt = format_traffic_bytes(used) + ' / ' + format_traffic_bytes(ui.total) + ' · ' + int(pct + 0.5) + '%';
+		return '<div class="traffic"><div class="traffic-bar"><span class="traffic-fill' + cls + '" style="width:' + sprintf('%.1f', width) + '%"></span></div>'
+			+ '<span class="traffic-text">' + esc(txt) + '</span></div>';
+	}
+	return '<div class="traffic"><div class="traffic-bar unlimited"></div>'
+		+ '<span class="traffic-text">' + esc('безлимит · ' + format_traffic_bytes(used)) + '</span></div>';
+}
+
+function get_happ_subs() {
+	let out = trim(run("uci show happ 2>/dev/null | sed -n 's/^happ\\.\\([^=]*\\)=subscription$/\\1/p'"));
+	let subs = [];
+	for (let sid in split(out, '\n')) {
+		let id = trim(sid);
+		if (!length(id) || !match(id, /^[A-Za-z0-9_]+$/))
+			continue;
+		let name = trim(run('uci -q get happ.' + id + '.name 2>/dev/null'));
+		if (!length(name))
+			name = id;
+		let url = trim(run('uci -q get happ.' + id + '.url 2>/dev/null'));
+		let scheme = '?';
+		let sm = match(url, /^([a-z]+):\/\//);
+		if (sm)
+			scheme = sm[1] + '://';
+		let enabled = trim(run('uci -q get happ.' + id + '.enabled 2>/dev/null'));
+		let userinfo = trim(run('uci -q get happ.' + id + '.userinfo 2>/dev/null'));
+		push(subs, { id: id, name: name, scheme: scheme, enabled: enabled != '0', userinfo: userinfo });
+	}
+	return subs;
+}
+
+function find_happ_sub(id) {
+	for (let s in get_happ_subs())
+		if (s.id == id)
+			return s;
+	return null;
+}
+
+function new_sub_id() {
+	for (let i = 0; i < 20; i++) {
+		let suffix = trim(run('dd if=/dev/urandom bs=4 count=1 2>/dev/null | sha256sum | cut -c1-8'));
+		let id = 'sub' + suffix;
+		if (length(trim(run('uci -q get happ.' + id + ' >/dev/null 2>&1 && echo yes || echo no'))) != 'yes')
+			return id;
+	}
+	return 'sub' + trim(run('date +%s'));
+}
+
+function provider_url(url) {
+	let prov = url;
+	if (match(url, /^happ:\/\//)) {
+		let out = trim(run('/usr/bin/hpwnr ' + sh_quote(url) + ' 2>/dev/null'));
+		let lines = split(out, '\n');
+		prov = length(lines) > 0 ? trim(lines[0]) : '';
+	}
+	if (!match(prov, /^https?:\/\//))
+		return '';
+	return prov;
+}
+
+function fetch_sub_title(url) {
+	let prov = provider_url(url);
+	if (!length(prov))
+		return '';
+	let hwid = trim(run('cat /etc/machine-id 2>/dev/null'));
+	let cmd = '/usr/bin/curl -sS -D - -o /dev/null --max-time 25 -A ' + sh_quote('Happ/4.8.3')
+		+ ' -H ' + sh_quote('X-HWID: ' + hwid) + ' ' + sh_quote(prov) + ' 2>/dev/null';
+	let hdrs = run(cmd);
+	let title = '';
+	let userinfo = '';
+	for (let line in split(hdrs, '\n')) {
+		line = trim(line);
+		if (match(line, /^[Pp]rofile-[Tt]itle:/))
+			title = trim(substr(line, index(line, ':') + 1));
+		else if (match(line, /^[Ss]ubscription-[Uu]serinfo:/))
+			userinfo = trim(substr(line, index(line, ':') + 1));
+	}
+	last_sub_userinfo = userinfo;
+	if (!length(title))
+		return '';
+	if (match(title, /^base64:/)) {
+		let b64 = substr(title, 7);
+		title = trim(run("printf '%s' " + sh_quote(b64) + ' | /bin/base64 -d 2>/dev/null'));
+	}
+	return title;
+}
+
+function derive_sub_name(url) {
+	let title = fetch_sub_title(url);
+	let prov = provider_url(url);
+	let m = match(prov, /^[A-Za-z][A-Za-z0-9+.-]*:\/\/([^\/?#]+)/);
+	let host = m ? m[1] : '';
+	host = replace(host, /:\d+$/, '');
+	let base = length(title) ? title : (length(host) ? host : 'Подписка');
+	let name = base;
+	let n = 2;
+	for (let i = 0; i < 100; i++) {
+		let used = false;
+		for (let s in get_happ_subs())
+			if (s.name == name)
+				used = true;
+		if (!used)
+			break;
+		name = base + ' ' + n;
+		n++;
+	}
+	return name;
+}
+
+function update_sub_userinfo(id) {
+	let url = trim(run('uci -q get happ.' + id + '.url 2>/dev/null'));
+	let prov = provider_url(url);
+	if (!length(prov))
+		return false;
+	let hwid = trim(run('cat /etc/machine-id 2>/dev/null'));
+	let hdrs = run('/usr/bin/curl -sS -I --max-time 20 -A ' + sh_quote('Happ/4.8.3')
+		+ ' -H ' + sh_quote('X-HWID: ' + hwid) + ' ' + sh_quote(prov) + ' 2>/dev/null');
+	let userinfo = '';
+	for (let line in split(hdrs, '\n')) {
+		line = trim(line);
+		if (match(line, /^[Ss]ubscription-[Uu]serinfo:/))
+			userinfo = trim(substr(line, index(line, ':') + 1));
+	}
+	if (!length(userinfo))
+		return false;
+	run('uci set happ.' + id + '.userinfo=' + sh_quote(userinfo) + ' 2>&1');
+	run('uci commit happ 2>&1');
+	return true;
+}
+
+function get_nodes() {
+	let out = trim(run("uci show homeproxy 2>/dev/null | sed -n 's/^homeproxy\\.\\([^=]*\\)=node$/\\1/p'"));
+	let nodes = [];
+	for (let sid in split(out, '\n')) {
+		let id = trim(sid);
+		if (!length(id) || !match(id, /^[A-Za-z0-9_]+$/))
+			continue;
+		let label = trim(run('uci -q get homeproxy.' + id + '.label 2>/dev/null'));
+		let address = trim(run('uci -q get homeproxy.' + id + '.address 2>/dev/null'));
+		let port = trim(run('uci -q get homeproxy.' + id + '.port 2>/dev/null'));
+		let type = trim(run('uci -q get homeproxy.' + id + '.type 2>/dev/null'));
+		let group_hash = trim(run('uci -q get homeproxy.' + id + '.grouphash 2>/dev/null'));
+		if (!length(label))
+			label = address;
+		push(nodes, { id: id, label: label, address: address, port: port, type: type, group_hash: group_hash });
+	}
+	return nodes;
+}
+
+function get_main_node() {
+	return trim(run('uci -q get homeproxy.config.main_node 2>/dev/null'));
+}
+
+function get_hp_state() {
+	let st = trim(run('/etc/init.d/homeproxy status 2>&1'));
+	let running = match(st, /running/) ? true : false;
+	let enabled = trim(run('/etc/init.d/homeproxy enabled >/dev/null 2>&1 && echo yes || echo no')) == 'yes';
+	return { running: running, enabled: enabled, raw: st };
+}
+
+function wait_hp_running(secs) {
+	for (let i = 0; i < secs; i++) {
+		if (get_hp_state().running)
+			return true;
+		system('sleep 1');
+	}
+	return get_hp_state().running;
+}
+
+function node_label(nodes, id) {
+	for (let n in nodes)
+		if (n.id == id)
+			return n.label;
+	return id;
+}
+
+function get_priority() {
+	return {
+		id: trim(run('uci -q get homeproxy.config.priority_node 2>/dev/null')),
+		label: trim(run('uci -q get homeproxy.config.priority_label 2>/dev/null')),
+		address: trim(run('uci -q get homeproxy.config.priority_address 2>/dev/null')),
+		port: trim(run('uci -q get homeproxy.config.priority_port 2>/dev/null')),
+		type: trim(run('uci -q get homeproxy.config.priority_type 2>/dev/null'))
+	};
+}
+
+function save_priority(node) {
+	run('uci set homeproxy.config.priority_node=' + sh_quote(node.id) + ' 2>&1');
+	run('uci set homeproxy.config.priority_label=' + sh_quote(node.label) + ' 2>&1');
+	run('uci set homeproxy.config.priority_address=' + sh_quote(node.address) + ' 2>&1');
+	run('uci set homeproxy.config.priority_port=' + sh_quote(node.port) + ' 2>&1');
+	run('uci set homeproxy.config.priority_type=' + sh_quote(node.type) + ' 2>&1');
+}
+
+function match_priority_node(nodes, prio) {
+	if (!prio || !length(prio.id))
+		return null;
+	for (let n in nodes)
+		if (n.id == prio.id)
+			return n;
+	if (length(prio.label))
+		for (let n in nodes)
+			if (n.label == prio.label)
+				return n;
+	if (length(prio.address) && length(prio.port))
+		for (let n in nodes)
+			if (n.address == prio.address && n.port == prio.port
+			    && (!length(prio.type) || n.type == prio.type))
+				return n;
+	return null;
+}
+
+function render_server_group(title, list, main, priority) {
+	let h = '<details class="server-group" open><summary class="server-group-head"><span class="server-group-name">'
+		+ esc(title) + '</span><span class="server-group-count">' + length(list) + '</span></summary>';
+	for (let n in list) {
+		h += '<div class="server-row"><div class="server-info"><div class="server-title">'
+			+ '<button class="star-btn' + (n.id == priority ? ' active' : '') + '" type="submit" name="action" value="priority:' + esc(n.id) + '" title="' + (n.id == priority ? 'Снять приоритет' : 'Сделать приоритетным') + '" aria-label="Приоритет">' + (n.id == priority ? '★' : '☆') + '</button>'
+			+ '<b>' + esc(n.label) + '</b></div>'
+			+ '<span class="note">' + esc(n.type) + ' · ' + esc(n.address) + ':' + esc(n.port) + '</span></div>'
+			+ '<div class="server-actions">'
+			+ (n.id == main ? '<span class="chip">выбран</span>' : '')
+			+ '<button class="btn" name="action" value="select:' + esc(n.id) + '">Выбрать</button>'
+			+ '<button class="btn secondary ping-btn" type="button" data-node="' + esc(n.id) + '">Проверка</button>'
+			+ '<span class="ping-result" id="ping-' + esc(n.id) + '"></span></div></div>';
+	}
+	return h + '</details>';
+}
+
+function local_sub_url(id) {
+	return 'http://127.0.0.1:8089/sub/' + id;
+}
+
+function add_local_url(id) {
+	let u = local_sub_url(id);
+	let present = trim(run("uci -q get homeproxy.subscription.subscription_url 2>/dev/null | grep -qF '" + u + "' && echo yes || echo no"));
+	if (present != 'yes') {
+		run("uci add_list homeproxy.subscription.subscription_url='" + u + "' 2>&1");
+		run('uci commit homeproxy 2>&1');
+	}
+}
+
+function del_local_url(id) {
+	let u = local_sub_url(id);
+	run("uci del_list homeproxy.subscription.subscription_url='" + u + "' 2>/dev/null");
+	run('uci commit homeproxy 2>/dev/null');
+}
+
+function remove_all_nodes() {
+	let out = trim(run("uci show homeproxy 2>/dev/null | sed -n 's/^homeproxy\\.\\([^=]*\\)=node$/\\1/p'"));
+	for (let sid in split(out, '\n')) {
+		let id = trim(sid);
+		if (length(id) && match(id, /^[A-Za-z0-9_]+$/))
+			run('uci delete homeproxy.' + id + ' 2>/dev/null');
+	}
+	run("uci set homeproxy.config.main_node='nil' 2>&1");
+	run("uci set homeproxy.config.main_udp_node='nil' 2>&1");
+	run('uci commit homeproxy 2>/dev/null');
+}
+
+function refresh_and_wait(id, old_fetched, old_attempt) {
+	run('/usr/bin/happ-proxy ctl refresh ' + id + ' 2>/dev/null');
+	for (let i = 0; i < 30; i++) {
+		let s = happ_sub_status(id);
+		if (s) {
+			let fresh = s.cached && int(s.nodes || 0) > 0 && (!length(old_fetched) || (s.fetched_at && s.fetched_at != old_fetched));
+			if (fresh)
+				return { ok: true, sub: s };
+			if (s.last_attempt && s.last_attempt != old_attempt && s.last_error && length(s.last_error) > 0)
+				return { ok: false, sub: s };
+		}
+		system('sleep 1');
+	}
+	return { ok: false, sub: null };
+}
+
+function finish(msg, mtype, title) {
+	let nodes = get_nodes();
+	let main = get_main_node();
+	let priority_id = trim(run('uci -q get homeproxy.config.priority_node 2>/dev/null'));
+	let hp = get_hp_state();
+	let happ = get_happ_status();
+	let subs = get_happ_subs();
+	let result_html = '';
+	if (length(msg)) {
+		let rt = mtype || 'ok';
+		let rtitle = title || (rt == 'error' ? 'Ошибка' : (rt == 'warn' ? 'Внимание' : 'Готово'));
+		let icon = (rt == 'error') ? '✕' : ((rt == 'warn') ? '!' : '✓');
+		result_html = '<div class="result ' + rt + '" role="status"><div class="result-icon">' + icon + '</div>'
+			+ '<div class="result-body"><div class="result-title">' + esc(rtitle) + '</div><div class="result-text">' + esc(msg) + '</div></div>'
+			+ '<button class="result-close" type="button" aria-label="Закрыть">×</button></div>';
+	}
+
+	let top_actions = '<form method="post" action="/cgi-bin/happ-form" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">';
+	if (hp.running)
+		top_actions += '<button class="btn danger" name="action" value="vpn_off">Отключить VPN</button>';
+	else
+		top_actions += '<button class="btn" name="action" value="vpn_on">Включить VPN</button>';
+	if (hp.enabled)
+		top_actions += '<button class="btn secondary" name="action" value="autostart_off">Отключить автозапуск</button>';
+	else
+		top_actions += '<button class="btn secondary" name="action" value="autostart_on">Включить автозапуск</button>';
+	top_actions += '<button class="btn secondary" name="action" value="reboot" onclick="return confirm(&quot;Перезагрузить роутер? Интернет и VPN временно отключатся.&quot;)">Перезагрузить</button>';
+	if (hp.running) {
+		top_actions += '<button class="btn secondary" type="button" id="checkCurrentBtn">Проверить YouTube</button>';
+		top_actions += '<span class="ping-result" id="currentCheckResult"></span>';
+	}
+  top_actions += '<button class="btn secondary" name="action" value="logout">Выйти</button></form>';
+
+	let update_actions = '<form method="post" action="/cgi-bin/happ-form" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:8px">'
+		+ '<button class="btn secondary" name="action" value="updatevpn">Обновить серверы</button>'
+		+ '<button class="btn secondary" name="action" value="updatepackages" onclick="return confirm(&quot;Обновить пакеты OpenWrt? Это может занять несколько минут.&quot;)">Обновить пакеты</button>'
+		+ '</form>';
+
+	let routing_mode = trim(run('uci -q get homeproxy.config.routing_mode 2>/dev/null'));
+	let mode_title = (routing_mode == 'proxy_banned_ru') ? 'Россия' : (length(routing_mode) ? routing_mode : '—');
+
+	let status = '<div class="card"><div class="status-grid">'
+		+ '<div class="stat"><div class="stat-label">VPN</div><div class="stat-value">' + (hp.running ? '<span class="badge on">Включён</span>' : '<span class="badge off">Выключен</span>') + '</div></div>'
+		+ '<div class="stat"><div class="stat-label">Текущий сервер</div><div class="stat-value">' + (hp.running ? esc(node_label(nodes, main)) : '—') + '</div></div>'
+		+ '<div class="stat"><div class="stat-label">Серверов</div><div class="stat-value">' + length(nodes) + '</div></div>'
+		+ '<div class="stat"><div class="stat-label">Подписки</div><div class="stat-value">' + length(subs) + '</div></div>'
+		+ '<div class="stat"><div class="stat-label">Режим</div><div class="stat-value">' + esc(mode_title) + '</div></div>'
+		+ '<div class="stat"><div class="stat-label">Автозапуск</div><div class="stat-value">' + (hp.enabled ? '<span class="badge on">Включён</span>' : '<span class="badge off">Выключен</span>') + '</div></div>'
+		+ '</div></div>';
+
+	let out = top_actions + update_actions + result_html + status;
+
+	out += '<div class="card"><div class="section-head"><h2>Подписки</h2>'
+		+ "<button class=\"btn\" type=\"button\" onclick=\"document.getElementById('addSubDialog').showModal()\">Добавить подписку</button></div>";
+	if (length(subs) == 0) {
+		out += '<p class="sub-empty">Подписок пока нет. Добавьте первую — она появится здесь.</p>';
+	}
+	for (let sub in subs) {
+		let s = null;
+		if (happ && type(happ.subscriptions) == 'array') {
+			for (let hs in happ.subscriptions)
+				if (hs && hs.id == sub.id)
+					s = hs;
+		}
+		let state_badge = '';
+		if (s) {
+			if (s.cached && s.last_error && length(s.last_error))
+				state_badge = '<span class="badge warn">ошибка обновления</span>';
+			else if (s.last_error && length(s.last_error))
+				state_badge = '<span class="badge off">ошибка загрузки</span>';
+			else if (!s.cached)
+				state_badge = '<span class="badge warn">не загружена</span>';
+		}
+		else
+			state_badge = '<span class="badge warn">не загружена</span>';
+		if (!sub.enabled)
+			state_badge += ' <span class="badge off">выключена</span>';
+		let updated_label = 'ещё не обновлялась';
+		if (s && s.fetched_at) {
+			let ft = format_msk_time(s.fetched_at);
+			if (length(ft))
+				updated_label = 'обновлена: ' + ft + ' МСК';
+		}
+		out += '<div class="sub-item"><div class="sub-main"><div class="sub-name">' + esc(sub.name) + '</div>'
+			+ '<div class="sub-meta">' + state_badge + '<span class="note">' + esc(updated_label) + '</span></div></div>'
+			+ render_traffic(sub)
+			+ '<form class="sub-actions" method="post" action="/cgi-bin/happ-form">'
+			+ '<button class="btn" name="action" value="refresh:' + esc(sub.id) + '">Обновить сервера</button>'
+			+ "<button class=\"btn secondary\" name=\"action\" value=\"delete:" + esc(sub.id) + "\" onclick=\"return confirm('Удалить подписку?')\">Удалить</button>"
+			+ '</form></div>';
+	}
+	out += '<dialog id="addSubDialog" class="modal"><div class="modal-body">'
+		+ '<h2>Добавить подписку</h2>'
+		+ '<form method="post" action="/cgi-bin/happ-form" autocomplete="off">'
+		+ '<label>Ссылка Happ<input type="text" name="url" required pattern="(happ|https)://.+" inputmode="url" placeholder="happ://crypt..." autocapitalize="off" spellcheck="false" autocomplete="off"></label>'
+		+ '<p class="note">Вставьте ссылку из приложения Happ или обычную HTTPS-ссылку подписки. Название подставится автоматически — из метаданных, которые сообщает провайдер (если их нет — из адреса провайдера).</p>'
+		+ '<input type="hidden" name="action" value="add">'
+		+ "<div class=\"modal-actions\"><button class=\"btn\" type=\"submit\">Добавить</button>"
+		+ "<button class=\"btn secondary\" type=\"button\" onclick=\"document.getElementById('addSubDialog').close()\">Отмена</button></div>"
+		+ '</form></div></dialog></div>';
+
+	out += '<div class="card"><div class="section-head"><h2>Доступные серверы</h2><button class="btn secondary" type="button" id="checkAllBtn">Проверить все</button></div>';
+	if (length(nodes) == 0) {
+		out += '<p>Серверов нет. Добавьте или обновите подписку.</p>';
+	} else {
+		let groups = {};
+		let group_order = [];
+		for (let n in nodes) {
+			let gh = n.group_hash || '';
+			if (type(groups[gh]) != 'array') {
+				groups[gh] = [];
+				push(group_order, gh);
+			}
+			push(groups[gh], n);
+		}
+		let used = {};
+		let groups_html = '';
+		for (let sub in subs) {
+			let gh = trim(run("printf '%s' " + sh_quote(local_sub_url(sub.id)) + " | md5sum | cut -d' ' -f1 2>/dev/null"));
+			used[gh] = true;
+			let list = groups[gh];
+			if (type(list) != 'array' || length(list) == 0)
+				continue;
+			groups_html += render_server_group(sub.name, list, main, priority_id);
+		}
+		for (let gh in group_order) {
+			if (used[gh])
+				continue;
+			let list = groups[gh];
+			if (type(list) != 'array' || length(list) == 0)
+				continue;
+			groups_html += render_server_group('Другие серверы', list, main, priority_id);
+		}
+		if (!length(groups_html))
+			groups_html = '<p>Серверов нет. Добавьте или обновите подписку.</p>';
+		out += '<form method="post" action="/cgi-bin/happ-form">' + groups_html
+			+ '<p class="note">Проверка выполняет реальный HTTP-запрос через узел — как обычный трафик через VPN.</p></form>';
+	}
+	out += '</div>';
+
+	respond('Панель управления VPN', out);
+}
+
+function sync_nodes(was_on, prefix) {
+	run('/etc/homeproxy/scripts/update_subscriptions.uc 2>&1');
+	let node_objs = get_nodes();
+	let nodes = [];
+	for (let n in node_objs)
+		push(nodes, n.id);
+	let node_count = length(nodes);
+
+	let main_node = get_main_node();
+	let prio = get_priority();
+	let prio_node = match_priority_node(node_objs, prio);
+	let assigned = false;
+	if (prio_node) {
+		save_priority(prio_node);
+		if (main_node != prio_node.id) {
+			main_node = prio_node.id;
+			run('uci set homeproxy.config.main_node=' + sh_quote(main_node) + ' 2>&1');
+			run("uci set homeproxy.config.main_udp_node='same' 2>&1");
+			assigned = true;
+		}
+		run('uci commit homeproxy 2>&1');
+	}
+	let valid = (main_node == 'urltest');
+	for (let n in nodes)
+		if (n == main_node)
+			valid = true;
+	if (!valid && length(nodes) > 0) {
+		main_node = nodes[0];
+		run('uci set homeproxy.config.main_node=' + sh_quote(main_node) + ' 2>&1');
+		run("uci set homeproxy.config.main_udp_node='same' 2>&1");
+		run('uci commit homeproxy 2>&1');
+		assigned = true;
+	}
+
+	if (node_count == 0) {
+		run('/etc/init.d/homeproxy stop >/dev/null 2>&1');
+		run('/etc/init.d/homeproxy disable >/dev/null 2>&1');
+		finish(prefix + ' Не удалось получить ни одного сервера — проверьте подписки и логи. VPN остановлен.', 'warn');
+	}
+	if (!was_on) {
+		run('/etc/init.d/homeproxy stop >/dev/null 2>&1');
+		run('/etc/init.d/homeproxy disable >/dev/null 2>&1');
+		finish(prefix + ' VPN остаётся выключенным — включите его кнопкой ниже.', 'ok');
+	}
+	run('/etc/init.d/homeproxy enable >/dev/null 2>&1');
+	if (assigned)
+		run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
+	if (!wait_hp_running(8)) {
+		run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
+		wait_hp_running(10);
+	}
+	let hp = get_hp_state();
+	if (hp.running)
+		finish(prefix, 'ok');
+	else
+		finish(prefix + ' Но служба не запустилась. Проверьте основной сервер и логи.', 'warn');
+}
+
+function start_update_job(kind) {
+	let script = (kind == 'vpn') ? '/root/update-vpn-job.sh' : '/root/update-packages-job.sh';
+	let other = (kind == 'vpn') ? '/tmp/job-packages.lock' : '/tmp/job-vpn.lock';
+	let self = '/tmp/job-' + kind + '.lock';
+	if (trim(run('if [ -d ' + other + ' ] || [ -d ' + self + ' ]; then echo yes; else echo no; fi')) == 'yes')
+		return 'busy';
+	run('rm -f /tmp/job-' + kind + '.state /tmp/job-' + kind + '.log');
+	run('echo running > /tmp/job-' + kind + '.state');
+	system('/usr/bin/setsid ' + script + ' >/dev/null 2>&1 </dev/null &');
+	return 'started';
+}
+
+function respond_update_job(kind) {
+	let title = (kind == 'vpn') ? 'Обновление серверов' : 'Обновление пакетов';
+	let desc = (kind == 'vpn')
+		? 'Обновляются все VPN-подписки и серверы.'
+		: 'Обновляются пакеты OpenWrt. Загрузки идут в RAM, перед установкой проверяется свободное место.';
+	let body = '<div class="card"><h2>' + esc(title) + '</h2><p>' + esc(desc) + '</p>'
+		+ '<p id="jobState" data-kind="' + kind + '">Запуск…</p>'
+		+ '<pre id="jobLog" style="white-space:pre-wrap;max-height:360px;overflow:auto;font-size:.8rem;background:#f1f5f9;padding:10px;border-radius:8px"></pre>'
+		+ '<p><a class="btn" href="/cgi-bin/happ-form">Вернуться в панель</a></p></div>';
+	body += `
+<script>
+(function () {
+  var st = document.getElementById('jobState');
+  var log = document.getElementById('jobLog');
+  if (!st || !log) return;
+  var kind = st.getAttribute('data-kind');
+  function label(state) {
+    if (state === '' || state === 'running') return 'Выполняется…';
+    if (state === 'done') return 'Готово.';
+    if (state === 'error no-space') return 'Отменено: недостаточно свободного места.';
+    if (state.indexOf('error apk-update') === 0) return 'Ошибка обновления списка пакетов.';
+    if (state.indexOf('error apk-upgrade') === 0) return 'Ошибка установки пакетов.';
+    if (state.indexOf('error') === 0) return 'Ошибка.';
+    return state;
+  }
+  function poll() {
+    fetch('/cgi-bin/happ-form', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'action=jobstatus&kind=' + encodeURIComponent(kind) + '&format=json'
+    }).then(function (r) { return r.text(); }).then(function (t) {
+      var j = null;
+      try { j = JSON.parse(t); } catch (e) {}
+      if (!j || !j.ok) { setTimeout(poll, 3000); return; }
+      var state = j.state || '';
+      st.textContent = label(state);
+      if (j.log) log.textContent = j.log;
+      if (state === '' || state === 'running') setTimeout(poll, 1500);
+    }).catch(function () { setTimeout(poll, 3000); });
+  }
+  poll();
+})();
+</script>`;
+	respond(title, body);
+}
+
+function refresh_subscription(id, ok_prefix, fail_msg) {
+	let old = happ_sub_status(id);
+	let old_fetched = old && old.fetched_at ? old.fetched_at : '';
+	let old_attempt = old && old.last_attempt ? old.last_attempt : '';
+	let pre = get_hp_state();
+	let was_on = pre.running || pre.enabled;
+
+	let res = refresh_and_wait(id, old_fetched, old_attempt);
+	if (!res.ok)
+		finish(fail_msg, 'error');
+	update_sub_userinfo(id);
+	sync_nodes(was_on, ok_prefix);
+}
+
+let body = stdin.read('all') || '';
+let form = length(trim(body)) ? parse_form(body) : {};
+let action = trim(form.action || '');
+let url = trim(form.url || '');
+let token = get_cookie_token();
+let authed = session_valid(token);
+
+if (action == 'login') {
+	let password = form.password || '';
+	if (!length(password))
+		render_login('Введите пароль пользователя root.');
+	let conn = connect();
+	let session = null;
+	if (conn) {
+		try {
+			session = conn.call('session', 'login', { username: 'root', password: password });
+		} catch (e) {
+			session = null;
+		}
+	}
+	if (!session)
+		render_login('Неверный пароль пользователя root.');
+	let new_token = create_session();
+	respond_login_redirect(new_token);
+	exit(0);
+}
+
+if (action == 'logout') {
+	destroy_session(token);
+	respond_logout_redirect();
+	exit(0);
+}
+
+if (!authed) {
+	if (length(trim(body)) && length(action))
+		render_login('Сессия истекла или требуется вход. Введите пароль.');
+	render_login('');
+	exit(0);
+}
+
+if (!length(trim(body)))
+	finish('', '');
+
+if (!length(action))
+	finish('Не указано действие.', 'error');
+
+if (action == 'add') {
+	let pre = get_hp_state();
+	let was_on = pre.running || pre.enabled;
+	if (!length(url) || length(url) < 9 || length(url) > 8192 || !match(url, /^(happ|https):\/\/[A-Za-z0-9_.:\/?=&%+#@~-]+$/))
+		finish('Некорректная ссылка. Она должна начинаться с happ:// или https:// и не содержать пробелов.', 'error');
+
+	let duplicate_id = '';
+	for (let s in get_happ_subs()) {
+		let existing_url = trim(run('uci -q get happ.' + s.id + '.url 2>/dev/null'));
+		if (existing_url == url)
+			duplicate_id = s.id;
+	}
+	if (length(duplicate_id))
+		refresh_subscription(duplicate_id,
+			'Подписка обновлена.',
+			'Не удалось обновить подписку: провайдер не вернул серверы. Прежние данные, если они были, сохранены.');
+
+	let id = new_sub_id();
+	let name = derive_sub_name(url);
+
+	run('cp /etc/config/happ /tmp/happ-form.bak 2>/dev/null');
+	run('uci set happ.' + id + '=subscription 2>&1');
+	run('uci set happ.' + id + '.name=' + sh_quote(name) + ' 2>&1');
+	run('uci set happ.' + id + '.enabled=' + sh_quote('1') + ' 2>&1');
+	run('uci set happ.' + id + '.url=' + sh_quote(url) + ' 2>&1');
+	if (length(last_sub_userinfo))
+		run('uci set happ.' + id + '.userinfo=' + sh_quote(last_sub_userinfo) + ' 2>&1');
+	let commit_out = trim(run('uci commit happ 2>&1'));
+	if (length(commit_out)) {
+		run('cp /tmp/happ-form.bak /etc/config/happ 2>/dev/null; rm -f /tmp/happ-form.bak');
+		finish('Не удалось сохранить подписку. Прежняя конфигурация восстановлена.', 'error');
+	}
+
+	run('/etc/init.d/happ-proxy restart >/dev/null 2>&1');
+	system('sleep 1');
+	let res = refresh_and_wait(id, '', '');
+	if (!res.ok) {
+		run('/etc/init.d/happ-proxy stop >/dev/null 2>&1');
+		run('cp /tmp/happ-form.bak /etc/config/happ 2>/dev/null; rm -f /tmp/happ-form.bak');
+		run('/etc/init.d/happ-proxy restart >/dev/null 2>&1');
+		finish('По новой ссылке не удалось получить серверы. Подписка не добавлена, прежняя конфигурация сохранена.', 'error');
+	}
+
+	run('rm -f /tmp/happ-form.bak');
+	add_local_url(id);
+	if (!length(last_sub_userinfo))
+		update_sub_userinfo(id);
+	sync_nodes(was_on, 'Подписка добавлена.');
+}
+
+if (match(action, /^refresh:/)) {
+	let id = substr(action, index(action, ':') + 1);
+	let sub = find_happ_sub(id);
+	if (!sub)
+		finish('Подписка не найдена. Обновите страницу.', 'error');
+	refresh_subscription(id, 'Подписка обновлена.',
+		'Не удалось обновить подписку: провайдер не вернул серверы. Прежние данные, если они были, сохранены.');
+}
+
+if (match(action, /^delete:/)) {
+	let id = substr(action, index(action, ':') + 1);
+	let sub = find_happ_sub(id);
+	if (!sub)
+		finish('Подписка не найдена. Обновите страницу.', 'error');
+	let pre = get_hp_state();
+	let was_on = pre.running || pre.enabled;
+
+	run('uci delete happ.' + id + ' 2>/dev/null');
+	let commit_out = trim(run('uci commit happ 2>&1'));
+	if (length(commit_out))
+		finish('Не удалось удалить подписку. ' + commit_out, 'error');
+	del_local_url(id);
+	run('/etc/init.d/happ-proxy restart >/dev/null 2>&1');
+
+	let remaining = get_happ_subs();
+	if (length(remaining) == 0) {
+		remove_all_nodes();
+		run('/etc/init.d/homeproxy stop >/dev/null 2>&1');
+		run('/etc/init.d/homeproxy disable >/dev/null 2>&1');
+		finish('Подписка удалена. Других подписок нет — серверы удалены, VPN остановлен и убран из автозапуска.', 'ok');
+	}
+	sync_nodes(was_on, 'Подписка удалена.');
+}
+
+if (match(action, /^select:/)) {
+	let id = substr(action, index(action, ':') + 1);
+	let nodes = get_nodes();
+	let node = null;
+	for (let n in nodes)
+		if (n.id == id)
+			node = n;
+	if (!node)
+		finish('Сервер не найден. Обновите страницу.', 'error');
+
+	run('uci set homeproxy.config.main_node=' + sh_quote(node.id) + ' 2>&1');
+	run("uci set homeproxy.config.main_udp_node='same' 2>&1");
+	run('uci commit homeproxy 2>&1');
+
+	let hp0 = get_hp_state();
+	if (!hp0.running)
+		finish('Сервер выбран: ' + node.label + '.', 'ok');
+
+	run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
+	wait_hp_running(10);
+	let hp = get_hp_state();
+	if (hp.running)
+		finish('Сервер выбран: ' + node.label + '.', 'ok');
+	else
+		finish('Сервер выбран, но служба не запустилась. Проверьте LuCI и логи.', 'warn');
+	exit(0);
+}
+
+if (match(action, /^priority:/)) {
+	let id = substr(action, index(action, ':') + 1);
+	let nodes = get_nodes();
+	let node = null;
+	for (let n in nodes)
+		if (n.id == id)
+			node = n;
+	if (!node)
+		finish('Сервер не найден. Обновите страницу.', 'error');
+
+	let cur = trim(run('uci -q get homeproxy.config.priority_node 2>/dev/null'));
+	if (cur == node.id) {
+		run('uci -q delete homeproxy.config.priority_node 2>/dev/null');
+		run('uci -q delete homeproxy.config.priority_label 2>/dev/null');
+		run('uci -q delete homeproxy.config.priority_address 2>/dev/null');
+		run('uci -q delete homeproxy.config.priority_port 2>/dev/null');
+		run('uci -q delete homeproxy.config.priority_type 2>/dev/null');
+		run('uci commit homeproxy 2>&1');
+		finish('Приоритет снят.', 'ok');
+	}
+
+	save_priority(node);
+	run('uci set homeproxy.config.main_node=' + sh_quote(node.id) + ' 2>&1');
+	run("uci set homeproxy.config.main_udp_node='same' 2>&1");
+	run('uci commit homeproxy 2>&1');
+
+	let hp0 = get_hp_state();
+	if (!hp0.running)
+		finish('Приоритетный сервер: ' + node.label + '.', 'ok');
+
+	run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
+	wait_hp_running(10);
+	let hp = get_hp_state();
+	if (hp.running)
+		finish('Приоритетный сервер: ' + node.label + '.', 'ok');
+	else
+		finish('Приоритетный сервер сохранён, но служба не запустилась. Проверьте LuCI и логи.', 'warn');
+	exit(0);
+}
+
+if (action == 'updatevpn' || action == 'updatepackages') {
+	let kind = (action == 'updatevpn') ? 'vpn' : 'packages';
+	if (start_update_job(kind) == 'busy')
+		finish('Другое обновление уже выполняется. Дождитесь его завершения.', 'warn');
+	respond_update_job(kind);
+}
+
+if (action == 'jobstatus') {
+	let kind = trim(form.kind || '');
+	if (kind != 'vpn' && kind != 'packages')
+		respond_json({ ok: false });
+	let state = trim(run('cat /tmp/job-' + kind + '.state 2>/dev/null'));
+	let log = trim(run('tail -n 30 /tmp/job-' + kind + '.log 2>/dev/null'));
+	respond_json({ ok: true, state: state, log: log });
+}
+
+if (action == 'reboot') {
+	system('(sleep 3; /sbin/reboot) >/dev/null 2>&1 &');
+	respond('Перезагрузка роутера',
+		'<div class="card"><p>Роутер перезагружается. Соединение прервётся на несколько секунд.</p>'
+		+ '<p class="note">После загрузки VPN запустится автоматически, если автозапуск включён. Сессия панели будет сброшена — понадобится войти заново.</p>'
+		+ '<p id="rebootWait">Ожидание загрузки…</p></div>'
+		+ '<script>(function(){var tries=0;function check(){tries++;fetch("/cgi-bin/happ-form",{credentials:"same-origin",cache:"no-store"}).then(function(r){if(r.ok||r.status===302){location.href="/cgi-bin/happ-form";}else{retry();}}).catch(retry);}function retry(){if(tries<40){setTimeout(check,3000);}else{var w=document.getElementById("rebootWait");if(w)w.textContent="Роутер всё ещё недоступен. Обновите страницу вручную.";}}setTimeout(check,15000);})();</script>'
+	);
+}
+
+if (action == 'checkcurrent') {
+	let want_json = (form.format == 'json');
+	let hp = get_hp_state();
+	if (!hp.running) {
+		if (want_json)
+			respond_json({ ok: false, text: 'VPN выключен' });
+		finish('VPN выключен — проверять нечего.', 'warn');
+	}
+	let main = get_main_node();
+	let label = 'Текущий сервер';
+	if (main == 'urltest')
+		label = 'Автовыбор';
+	else if (match(main, /^[A-Za-z0-9_]+$/)) {
+		let l = trim(run('uci -q get homeproxy.' + main + '.label 2>/dev/null'));
+		if (length(l))
+			label = l;
+	}
+	let check_url = 'http://127.0.0.1:9090/proxies/main-out/delay?url=https%3A%2F%2Fwww.youtube.com%2F&timeout=8000';
+	let pout = trim(run('/usr/bin/curl -sS --max-time 10 ' + sh_quote(check_url) + ' 2>/dev/null'));
+	let j = null;
+	try { j = json(pout); } catch (e) {}
+	let ok = (j && j.delay != null) ? true : false;
+	let delay = ok ? ('' + j.delay) : '';
+	if (want_json)
+		respond_json({ ok: ok, latency: delay, text: ok ? '' : 'YouTube не открывается' });
+	if (ok)
+		finish(label + ': YouTube открывается — ' + delay + ' мс.', 'ok', 'Проверка текущего сервера');
+	else
+		finish(label + ': YouTube не открывается через текущий сервер.', 'warn', 'Проверка текущего сервера');
+	exit(0);
+}
+
+if (match(action, /^ping:/)) {
+	let want_json = (form.format == 'json');
+	let id = substr(action, index(action, ':') + 1);
+	if (!match(id, /^[A-Za-z0-9_]+$/)) {
+		if (want_json)
+			respond_json({ ok: false, text: 'сервер не найден' });
+		finish('Сервер не найден. Обновите страницу.', 'error');
+	}
+	let label = trim(run('uci -q get homeproxy.' + id + '.label 2>/dev/null'));
+	if (!length(label)) {
+		if (want_json)
+			respond_json({ ok: false, text: 'сервер не найден' });
+		finish('Сервер не найден. Обновите страницу.', 'error');
+	}
+	let check_url = 'http://127.0.0.1:9090/proxies/cfg-' + id + '-out/delay?url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204&timeout=6000';
+	let pout = trim(run('/usr/bin/curl -sS --max-time 8 ' + sh_quote(check_url) + ' 2>/dev/null'));
+	let j = null;
+	try { j = json(pout); } catch (e) {}
+	let ok = (j && j.delay != null) ? true : false;
+	let delay = ok ? ('' + j.delay) : '';
+	if (want_json)
+		respond_json({ ok: ok, latency: delay, text: ok ? '' : 'не отвечает' });
+	if (ok)
+		finish(label + ' — ' + delay + ' мс (через прокси)', 'ok', 'Проверка сервера');
+	else
+		finish(label + ' не прошёл реальную проверку через прокси.', 'warn', 'Проверка сервера');
+	exit(0);
+}
+
+if (action == 'autostart_off') {
+	run('/etc/init.d/homeproxy disable >/dev/null 2>&1');
+	let hp = get_hp_state();
+	if (!hp.enabled)
+		finish('Автозапуск VPN отключён. Если VPN сейчас работает, он продолжит работать до перезагрузки роутера; после перезагрузки не запустится.', 'ok');
+	else
+		finish('Не удалось отключить автозапуск VPN.', 'warn');
+	exit(0);
+}
+
+if (action == 'autostart_on') {
+	run('/etc/init.d/homeproxy enable >/dev/null 2>&1');
+	let hp = get_hp_state();
+	if (hp.enabled)
+		finish('Автозапуск VPN включён. VPN будет запускаться при загрузке роутера.', 'ok');
+	else
+		finish('Не удалось включить автозапуск VPN.', 'warn');
+	exit(0);
+}
+
+if (action == 'vpn_off') {
+	run('/etc/init.d/homeproxy stop >/dev/null 2>&1');
+	run('/etc/init.d/homeproxy disable >/dev/null 2>&1');
+	system('sleep 1');
+	let hp = get_hp_state();
+	if (!hp.running)
+		finish('VPN полностью отключён. Автозапуск отключён, правила прокси и DNS убраны — интернет на всех устройствах идёт напрямую, как без VPN. Чтобы вернуть VPN, нажмите «Включить VPN».', 'ok');
+	else
+		finish('Команда отключения выполнена, но служба всё ещё запущена. Проверьте статус на роутере.', 'warn');
+	exit(0);
+}
+
+if (action == 'vpn_on') {
+	let nodes = get_nodes();
+	if (length(nodes) == 0)
+		finish('Серверы не найдены. Сначала добавьте или обновите подписку.', 'error');
+	let main_node = get_main_node();
+	let valid = (main_node == 'urltest');
+	for (let n in nodes)
+		if (n.id == main_node)
+			valid = true;
+	if (!valid) {
+		run('uci set homeproxy.config.main_node=' + sh_quote(nodes[0].id) + ' 2>&1');
+		run("uci set homeproxy.config.main_udp_node='same' 2>&1");
+		run('uci commit homeproxy 2>&1');
+		main_node = nodes[0].id;
+	}
+	run('/etc/init.d/homeproxy enable >/dev/null 2>&1');
+	run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
+	wait_hp_running(10);
+	let hp = get_hp_state();
+	if (hp.running)
+		finish('VPN включён. Основной сервер: ' + node_label(nodes, main_node) + '.', 'ok');
+	else
+		finish('VPN включён в автозапуске, но служба не запустилась. Проверьте основной сервер и логи.', 'warn');
+	exit(0);
+}
+
+finish('Неизвестное действие.', 'error');

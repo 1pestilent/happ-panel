@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VPN</title>
+<script>
+(function () {
+  var h = location.hostname.toLowerCase().replace(/\.$/, '');
+  if (h === 'vpn.lan' || location.protocol === 'http:') {
+    location.replace('/cgi-bin/happ-form');
+  } else {
+    location.replace('/cgi-bin/luci/');
+  }
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; URL=/cgi-bin/luci/"></noscript>
+</head>
+<body>
+<p><a href="/cgi-bin/luci/">LuCI</a> · <a href="/cgi-bin/happ-form">Панель VPN</a></p>
+</body>
+</html>
