@@ -126,6 +126,8 @@ function page(title, body) {
     else if (action === 'reboot') msg = 'Перезагружаем роутер…';
     else if (action === 'updatevpn') msg = 'Обновляем серверы…';
     else if (action === 'updatepackages') msg = 'Обновляем пакеты…';
+    else if (action === 'country') msg = 'Открываем выбор страны…';
+    else if (action === 'set_country') msg = 'Применяем режим…';
     else if (action === 'routing') msg = 'Открываем маршрутизацию…';
     else if (action === 'add_routing') msg = 'Сохраняем правило…';
     else if (action.indexOf('remove_routing:') === 0) msg = 'Удаляем правило…';
@@ -750,6 +752,49 @@ function render_routing(msg, mtype) {
 	respond('Vlessia — маршрутизация', body);
 }
 
+function routing_modes() {
+	return [
+		{ id: 'proxy_banned_ru', title: 'Россия', policy: 'Напрямую, список блокировок — через VPN', desc: 'Россия: обычный трафик идёт напрямую, российские списки блокировок — через VPN.' },
+		{ id: 'bypass_cn', title: 'Китай', policy: 'Китай напрямую, остальное через VPN', desc: 'Китай: китайские домены и IP идут напрямую, остальной трафик — через VPN. Используются встроенные китайские списки и DNS.' },
+		{ id: 'bypass_ir', title: 'Иран', policy: 'Иран напрямую, остальное через VPN', desc: 'Иран: иранские домены и IP идут напрямую, остальной трафик — через VPN.' },
+		{ id: 'global', title: 'Весь трафик через VPN', policy: 'Всё через VPN', desc: 'Весь трафик идёт через VPN. Пользовательские правила маршрутизации в этом режиме не применяются.' }
+	];
+}
+
+function routing_mode_title(mode) {
+	for (let m in routing_modes())
+		if (m.id == mode)
+			return m.title;
+	return length(mode) ? mode : '—';
+}
+
+function render_country(msg, mtype) {
+	let current = trim(run('uci -q get homeproxy.config.routing_mode 2>/dev/null'));
+	let message = '';
+	if (length(msg))
+		message = '<div class="msg ' + (mtype || 'ok') + '">' + esc(msg) + '</div>';
+	let options = '';
+	for (let m in routing_modes())
+		options += '<option value="' + esc(m.id) + '"' + (m.id == current ? ' selected' : '') + '>' + esc(m.title) + ' — ' + esc(m.policy) + '</option>';
+	let body = '<div style="display:flex;justify-content:flex-end;margin-bottom:8px">'
+		+ '<a class="btn secondary" href="/cgi-bin/vlessia-form">Назад в панель</a></div>'
+		+ message
+		+ '<div class="card"><h2>Страна и политика обхода</h2>'
+		+ '<p class="note">Выбор страны уже задаёт политику: что идёт напрямую, а что через VPN. Отдельный переключатель политики не нужен; для точечных исключений используйте «Маршрутизацию».</p>'
+		+ '<p class="note">Сейчас: <b>' + esc(routing_mode_title(current)) + '</b>' + (length(current) ? ' (' + esc(current) + ')' : '') + '</p>'
+		+ '<form method="post" action="/cgi-bin/vlessia-form" autocomplete="off">'
+		+ '<label>Страна<select name="mode">' + options + '</select></label>'
+		+ '<input type="hidden" name="action" value="set_country">'
+		+ '<button class="btn" type="submit">Применить</button>'
+		+ '</form></div>'
+		+ '<div class="card"><h2>Режимы</h2>';
+	for (let m in routing_modes())
+		body += '<div style="padding:10px 0;border-bottom:1px solid #e5e7eb"><b>' + esc(m.title) + '</b>'
+			+ '<div class="note">' + esc(m.policy) + '. ' + esc(m.desc) + '</div></div>';
+	body += '</div><p class="note">Смена режима перезапускает HomeProxy на несколько секунд. Встроенные списки Re:HomeProxy загружаются автоматически.</p>';
+	respond('Vlessia — страна', body);
+}
+
 function node_label(nodes, id) {
 	for (let n in nodes)
 		if (n.id == id)
@@ -888,6 +933,7 @@ function finish(msg, mtype, title) {
 		top_actions += '<button class="btn secondary" type="button" id="checkCurrentBtn">Проверить YouTube</button>';
 		top_actions += '<span class="ping-result" id="currentCheckResult"></span>';
 	}
+	top_actions += '<button class="btn secondary" name="action" value="country">Страна</button>';
 	top_actions += '<button class="btn secondary" name="action" value="routing">Маршрутизация</button>';
   top_actions += '<button class="btn secondary" name="action" value="logout">Выйти</button></form>';
 
@@ -897,7 +943,7 @@ function finish(msg, mtype, title) {
 		+ '</form>';
 
 	let routing_mode = trim(run('uci -q get homeproxy.config.routing_mode 2>/dev/null'));
-	let mode_title = (routing_mode == 'proxy_banned_ru') ? 'Россия' : (length(routing_mode) ? routing_mode : '—');
+	let mode_title = routing_mode_title(routing_mode);
 
 	let status = '<div class="card"><div class="status-grid">'
 		+ '<div class="stat"><div class="stat-label">VPN</div><div class="stat-value">' + (hp.running ? '<span class="badge on">Включён</span>' : '<span class="badge off">Выключен</span>') + '</div></div>'
@@ -1177,6 +1223,43 @@ if (!length(trim(body)))
 
 if (!length(action))
 	finish('Не указано действие.', 'error');
+
+if (action == 'country') {
+	render_country('', '');
+}
+
+if (action == 'set_country') {
+	let mode = form.mode || '';
+	let allowed = false;
+	for (let m in routing_modes())
+		if (m.id == mode)
+			allowed = true;
+	if (!allowed)
+		render_country('Неизвестный режим маршрутизации.', 'error');
+
+	run('cp /etc/config/homeproxy /tmp/homeproxy-country.bak 2>/dev/null');
+	run('uci set homeproxy.config.routing_mode=' + sh_quote(mode) + ' 2>&1');
+	run('uci set homeproxy.config.show_advanced_rules=' + sh_quote('1') + ' 2>&1');
+	let commit_out = trim(run('uci commit homeproxy 2>&1'));
+	if (length(commit_out)) {
+		run('cp /tmp/homeproxy-country.bak /etc/config/homeproxy 2>/dev/null; rm -f /tmp/homeproxy-country.bak');
+		render_country('Не удалось сохранить режим: ' + commit_out, 'error');
+	}
+	let hp = get_hp_state();
+	if (hp.running) {
+		run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
+		wait_hp_running(10);
+		if (!get_hp_state().running) {
+			run('cp /tmp/homeproxy-country.bak /etc/config/homeproxy 2>/dev/null');
+			run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
+			wait_hp_running(10);
+			run('rm -f /tmp/homeproxy-country.bak');
+			render_country('Режим не применился: HomeProxy не запустился. Конфигурация восстановлена.', 'error');
+		}
+	}
+	run('rm -f /tmp/homeproxy-country.bak');
+	render_country('Режим изменён: ' + routing_mode_title(mode) + '.', 'ok');
+}
 
 if (action == 'routing') {
 	render_routing('', '');
