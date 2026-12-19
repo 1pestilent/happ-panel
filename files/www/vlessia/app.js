@@ -7,7 +7,6 @@ import * as country from './views/country.js';
 import * as routing from './views/routing.js';
 
 const appEl = document.getElementById('app');
-const subtitleEl = document.getElementById('brandSubtitle');
 
 let state = null;
 
@@ -18,9 +17,7 @@ const routes = {
 };
 
 function setSubtitle(text) {
-	if (subtitleEl)
-		subtitleEl.textContent = text;
-	document.title = 'Vlessia — ' + text;
+	document.title = 'Vlessia';
 }
 
 function currentRoute() {
