@@ -31,7 +31,6 @@ function page(title, body) {
 		+ 'body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:880px;margin:0 auto;padding:24px;line-height:1.5;background:#f5f6f8;color:#1d2330}'
 		+ '.card{background:#fff;border-radius:14px;padding:18px 20px;margin:16px 0;box-shadow:0 2px 10px rgba(0,0,0,.06)}'
 		+ 'h1{font-size:1.55rem;margin:0 0 10px}h2{font-size:1.15rem;margin:0 0 10px}h3{font-size:1rem;margin:14px 0 8px}'
-		+ '.brand-sub{font-size:.85rem;color:#64748b;font-weight:600;margin:-6px 0 14px;letter-spacing:.03em}'
 		+ 'a{color:#2563eb}code{background:#f1f3f5;padding:1px 5px;border-radius:5px}'
 		+ '.btn{display:inline-block;padding:8px 13px;margin:4px 6px 4px 0;border-radius:9px;background:#2563eb;color:#fff;text-decoration:none;font-weight:600;border:none;cursor:pointer;font-size:.95rem}'
 		+ '.btn.secondary{background:#e5e7eb;color:#111827}.btn.danger{background:#dc2626;color:#fff}'
@@ -86,8 +85,7 @@ function page(title, body) {
 		+ 'dialog.modal{border:none;border-radius:14px;padding:0;max-width:560px;width:calc(100% - 32px);background:#fff;color:#1d2330;box-shadow:0 12px 40px rgba(0,0,0,.35)}'
 		+ 'dialog.modal::backdrop{background:rgba(0,0,0,.45)}.modal-body{padding:20px 22px}.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}'
 		+ '@media(prefers-color-scheme:dark){body{background:#111418;color:#e8eaed}.card{background:#1b2027;box-shadow:none}code{background:#2b3440}.note{color:#a9b1bd}a{color:#8ab4f8}.btn.secondary{background:#2b3440;color:#e8eaed}input{background:#111418;color:#e8eaed}td,th{border-color:#30363d}.chip{background:#14532d;color:#bbf7d0}.subbox{border-color:#30363d}.stat{background:#111418;border-color:#30363d}.stat-label,.stat-sub{color:#a9b1bd}.badge.on{background:#14532d;color:#bbf7d0}.badge.off{background:#450a0a;color:#fecaca}.badge.warn{background:#78350f;color:#fde68a}.sub-item{border-color:#30363d}.sub-empty{color:#a9b1bd}.ping-result{color:#a9b1bd}.ping-result.ok{color:#bbf7d0}.ping-result.warn{color:#fde68a}.ping-result.error{color:#fecaca}.traffic-bar{background:#30363d}.traffic-bar.unlimited{background:repeating-linear-gradient(45deg,#30363d,#30363d 6px,#1b2027 6px,#1b2027 12px)}.traffic-text{color:#a9b1bd}.server-group{background:#1b2027;border-color:#30363d}.server-group-head{background:#111418}.server-group-head::before{color:#a9b1bd}.server-group-count{color:#a9b1bd}.server-row{border-color:#30363d}.busy-box{background:#1b2027;color:#e8eaed}.spinner{border-color:#30363d;border-top-color:#60a5fa}.result.ok{background:#052e16;border-color:#166534;color:#bbf7d0}.result.warn{background:#451a03;border-color:#92400e;color:#fde68a}.result.error{background:#450a0a;border-color:#991b1b;color:#fecaca}dialog.modal{background:#1b2027;color:#e8eaed}}'
-		+ '@media(prefers-color-scheme:dark){.brand-sub{color:#a9b1bd}}'
-		+ '</style></head><body><h1>' + esc(title) + '</h1><div class="brand-sub">Vle(Ru)ssia · VLESS-панель для роутера</div>' + body
+		+ '</style></head><body><h1>' + esc(title) + '</h1>' + body
 		+ '<div id="busyOverlay" class="busy-overlay" hidden role="status" aria-live="polite"><div class="busy-box"><div class="spinner"></div><div id="busyText">Выполняется…</div></div></div>'
 		+ `
 <script>

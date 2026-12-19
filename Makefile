@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=vlessia
-PKG_VERSION:=2.0.0
+PKG_VERSION:=2.0.1
 PKG_RELEASE:=1
 PKGARCH:=all
 PKG_LICENSE:=MIT
@@ -17,7 +17,7 @@ define Package/vlessia
 endef
 
 define Package/vlessia/description
-  Vlessia (Vle(Ru)ssia) - web panel for Re:HomeProxy and subscriptions.
+  Vlessia - web panel for Re:HomeProxy and subscriptions.
 endef
 
 define Package/vlessia/conffiles
