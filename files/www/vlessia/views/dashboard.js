@@ -1,7 +1,7 @@
-import { esc, trafficHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-5';
-import { runJob, runVpn } from '../actions.js?v=1.1.0-5';
-import { icon, flag } from '../icons.js?v=1.1.0-5';
-import { t, modeInfo, resultMessage } from '../i18n.js?v=1.1.0-5';
+import { esc, trafficHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-6';
+import { runJob, runVpn } from '../actions.js?v=1.1.0-6';
+import { icon, flag } from '../icons.js?v=1.1.0-6';
+import { t, modeInfo, resultMessage } from '../i18n.js?v=1.1.0-6';
 
 function modeTitle(state) {
 	return modeInfo(state.mode && state.mode.id, 'title') || (state.mode && state.mode.title) || '—';
@@ -111,7 +111,7 @@ function serversCard(state) {
 	}
 	return '<div class="card"><div class="section-head"><h2>' + t('Доступные серверы') + '</h2>'
 		+ '<button class="btn secondary" type="button" id="checkAllBtn">' + icon('activity') + '<span>' + t('Пинговать все') + '</span></button></div>'
-		+ content + '<p class="note">' + t('Пинг выполняет реальный HTTP-запрос через узел — как обычный трафик через VPN.') + '</p></div>';
+		+ content + '</div>';
 }
 
 function addSubscriptionsDialog() {

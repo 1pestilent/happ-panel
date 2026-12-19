@@ -1,6 +1,6 @@
-import { esc } from '../utils.js?v=1.1.0-5';
-import { t, modeInfo, resultMessage } from '../i18n.js?v=1.1.0-5';
-import { icon, flag } from '../icons.js?v=1.1.0-5';
+import { esc } from '../utils.js?v=1.1.0-6';
+import { t, modeInfo, resultMessage } from '../i18n.js?v=1.1.0-6';
+import { icon, flag } from '../icons.js?v=1.1.0-6';
 
 function targetTitle(target) {
 	if (target === 'direct') return t('Напрямую');
@@ -80,7 +80,6 @@ export function mount(root, ctx) {
 		+ '<div class="section-head"><h2>' + t('Мои правила') + '</h2>'
 		+ '<button class="btn" type="button" id="addRuleBtn">' + icon('plus') + '<span>' + t('Добавить правило') + '</span></button></div>'
 		+ rules
-		+ '<p class="note">' + t('После изменения HomeProxy перезапускается на несколько секунд.') + '</p>'
 		+ '</div>'
 		+ '<dialog id="routeDialog" class="modal"><div class="modal-body">'
 		+ '<h2>' + t('Добавить правило') + '</h2>'
