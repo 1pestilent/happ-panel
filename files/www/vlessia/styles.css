@@ -173,5 +173,5 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:
 @media(max-width:520px){.brand-title{font-size:1.95rem}}
 
 
-.brand-mark{width:30px;height:30px;border-radius:0;background:none;box-shadow:none;color:#f0f9ff;font-size:0;padding:0}
-.brand-mark svg{width:30px;height:30px;display:block}
+.brand-mark{width:42px;height:42px;border-radius:0;background:none;box-shadow:none;color:#f0f9ff;font-size:0;padding:0}
+.brand-mark svg{width:42px;height:42px;display:block}
