@@ -1,29 +1,8 @@
 import { esc, trafficHtml, statusBadges } from '../utils.js';
+import { runJob, runVpn } from '../actions.js';
 
 function modeTitle(state) {
 	return state.mode && state.mode.title || '—';
-}
-
-function topActions(state) {
-	const running = !!(state.hp && state.hp.running);
-	const enabled = !!(state.hp && state.hp.enabled);
-	return '<div class="top-actions">'
-		+ '<button class="btn ' + (running ? 'danger' : '') + '" type="button" id="vpnToggleBtn" data-vpn="' + (running ? 'vpn_off' : 'vpn_on') + '">'
-		+ (running ? 'Отключить VPN' : 'Включить VPN') + '</button>'
-		+ '<details class="more-menu"><summary class="btn secondary more-menu-toggle">Ещё</summary><div class="more-menu-body">'
-		+ '<div class="more-menu-label">Настройки</div>'
-		+ '<button class="btn secondary" type="button" data-nav="country">Страна: ' + esc(modeTitle(state)) + '</button>'
-		+ '<button class="btn secondary" type="button" data-nav="routing">Маршрутизация</button>'
-		+ '<div class="more-menu-label">Система</div>'
-		+ '<button class="btn secondary" type="button" data-action="' + (enabled ? 'autostart_off' : 'autostart_on') + '">'
-		+ (enabled ? 'Отключить автозапуск' : 'Включить автозапуск') + '</button>'
-		+ '<button class="btn secondary" type="button" data-action="reboot">Перезагрузить</button>'
-		+ (running ? '<button class="btn secondary" type="button" id="checkCurrentBtn">Проверить YouTube</button><span class="ping-result" id="currentCheckResult"></span>' : '')
-		+ '<div class="more-menu-label">Обновления</div>'
-		+ '<button class="btn secondary" type="button" data-action="updatepackages">Обновить пакеты</button>'
-		+ '<div class="more-menu-label">Сессия</div>'
-		+ '<button class="btn secondary" type="button" data-action="logout">Выйти</button>'
-		+ '</div></details></div>';
 }
 
 function statusCard(state) {
@@ -33,7 +12,9 @@ function statusCard(state) {
 		+ '<div class="status-dot"></div>'
 		+ '<div class="status-copy"><div class="status-eyebrow">VPN</div>'
 		+ '<div class="status-title">' + (running ? 'Включён' : 'Выключен') + '</div>'
-		+ '<div class="status-sub">' + esc(server) + '</div></div></div>'
+		+ '<div class="status-sub">' + esc(server) + '</div></div>'
+		+ '<button class="btn ' + (running ? 'danger' : '') + ' status-vpn-btn" type="button" id="vpnToggleBtn" data-vpn="' + (running ? 'vpn_off' : 'vpn_on') + '">'
+		+ (running ? 'Отключить VPN' : 'Включить VPN') + '</button></div>'
 		+ '<div class="status-grid status-grid-inner">'
 		+ '<div class="stat"><div class="stat-label">Серверов</div><div class="stat-value">' + (state.nodes || []).length + '</div></div>'
 		+ '<div class="stat"><div class="stat-label">Подписок</div><div class="stat-value">' + (state.subscriptions || []).length + '</div></div>'
@@ -134,19 +115,9 @@ function addSubscriptionsDialog() {
 		+ '</form></div></dialog>';
 }
 
-function jobLabel(state) {
-	if (state === '' || state === 'running') return 'Выполняется…';
-	if (state === 'done') return 'Готово.';
-	if (state === 'error no-space') return 'Отменено: недостаточно свободного места.';
-	if (state.startsWith('error apk-update')) return 'Ошибка обновления списка пакетов.';
-	if (state.startsWith('error apk-upgrade')) return 'Ошибка установки пакетов.';
-	if (state.startsWith('error')) return 'Ошибка.';
-	return state;
-}
-
 export function mount(root, ctx) {
 	const state = ctx.state;
-	root.innerHTML = topActions(state) + statusCard(state) + subscriptionsCard(state)
+	root.innerHTML = statusCard(state) + subscriptionsCard(state)
 		+ serversCard(state) + addSubscriptionsDialog();
 
 	async function refreshView() {
@@ -177,94 +148,6 @@ export function mount(root, ctx) {
 			progress.onClose = refreshView;
 	}
 
-	async function runVpn(action) {
-		const progress = ctx.openProgress({
-			title: action === 'vpn_on' ? 'Включение VPN' : 'Отключение VPN',
-			desc: 'Перезапускаем HomeProxy и применяем настройки.'
-		});
-		const res = await ctx.request(action);
-		if (res && res.authed === false) {
-			progress.close();
-			return;
-		}
-		const message = res && (res.message || res.text);
-		progress.finish(message || (res && res.ok ? 'Готово.' : 'Ошибка.'), !!(res && res.ok));
-		if (res && res.ok)
-			progress.onClose = refreshView;
-	}
-
-	async function runJob(kind) {
-		const isVpn = kind === 'vpn';
-		const progress = ctx.openProgress({
-			title: isVpn ? 'Обновление серверов' : 'Обновление пакетов',
-			desc: isVpn ? 'Обновляются все VPN-подписки и серверы.' : 'Обновляются пакеты OpenWrt. Загрузки идут в RAM, перед установкой проверяется свободное место.'
-		});
-		const res = await ctx.request(isVpn ? 'updatevpn' : 'updatepackages');
-		if (res && res.authed === false) {
-			progress.close();
-			return;
-		}
-		if (!res || !res.ok) {
-			progress.finish(res && res.message ? res.message : 'Не удалось запустить обновление.', false);
-			return;
-		}
-
-		const poll = async () => {
-			const job = await ctx.request('jobstatus', { kind });
-			if (job && job.authed === false)
-				return;
-			if (!job || !job.ok) {
-				setTimeout(poll, 3000);
-				return;
-			}
-			const current = job.state || '';
-			progress.setText(jobLabel(current));
-			if (job.log)
-				progress.showLog(job.log);
-			if (current === '' || current === 'running') {
-				setTimeout(poll, 1500);
-			} else {
-				const ok = current === 'done';
-				progress.finish(jobLabel(current), ok);
-				if (ok)
-					progress.onClose = refreshView;
-			}
-		};
-		poll();
-	}
-
-	async function runReboot() {
-		if (!confirm('Перезагрузить роутер? Интернет и VPN временно отключатся.'))
-			return;
-		const progress = ctx.openProgress({
-			title: 'Перезагрузка роутера',
-			desc: 'Роутер перезагружается. Ожидание загрузки…'
-		});
-		const res = await ctx.request('reboot');
-		if (res && res.authed === false) {
-			progress.close();
-			return;
-		}
-		if (!res || !res.ok) {
-			progress.finish(res && res.message ? res.message : 'Не удалось перезагрузить роутер.', false);
-			return;
-		}
-		progress.setText(res.message || 'Ожидание загрузки…');
-		let attempts = 0;
-		const timer = setInterval(async () => {
-			attempts++;
-			const check = await ctx.api('state');
-			if (check && check.ok) {
-				clearInterval(timer);
-				progress.finish('Роутер снова доступен. Войдите в панель заново.', true);
-				progress.onClose = () => window.location.reload();
-			} else if (attempts >= 40) {
-				clearInterval(timer);
-				progress.finish('Роутер всё ещё недоступен. Обновите страницу вручную.', false);
-			}
-		}, 3000);
-	}
-
 	async function pingNode(button) {
 		const id = button.getAttribute('data-ping-id');
 		const out = document.getElementById('ping-' + id);
@@ -287,35 +170,9 @@ export function mount(root, ctx) {
 		button.disabled = false;
 	}
 
-	async function checkCurrent() {
-		const button = root.querySelector('#checkCurrentBtn');
-		const out = root.querySelector('#currentCheckResult');
-		if (!button || !out || button.disabled)
-			return;
-		button.disabled = true;
-		out.className = 'ping-result';
-		out.textContent = 'проверяем…';
-		const res = await ctx.request('checkcurrent');
-		if (res && res.authed === false)
-			return;
-		if (res && res.ok) {
-			const latency = parseFloat(res.latency);
-			out.className = 'ping-result ok';
-			out.textContent = isNaN(latency) ? (res.text || 'ok') : latency.toFixed(1) + ' мс';
-		} else {
-			out.className = 'ping-result warn';
-			out.textContent = (res && res.text) || 'не отвечает';
-		}
-		button.disabled = false;
-	}
-
 	const vpnButton = root.querySelector('#vpnToggleBtn');
 	if (vpnButton)
-		vpnButton.addEventListener('click', () => runVpn(vpnButton.getAttribute('data-vpn')));
-
-	const checkCurrentButton = root.querySelector('#checkCurrentBtn');
-	if (checkCurrentButton)
-		checkCurrentButton.addEventListener('click', checkCurrent);
+		vpnButton.addEventListener('click', () => runVpn(ctx, vpnButton.getAttribute('data-vpn')));
 
 	const addSubBtn = root.querySelector('#addSubBtn');
 	const addSubDialog = root.querySelector('#addSubDialog');
@@ -368,11 +225,6 @@ export function mount(root, ctx) {
 	}
 
 	root.addEventListener('click', async (event) => {
-		const nav = event.target.closest('[data-nav]');
-		if (nav) {
-			ctx.navigate(nav.getAttribute('data-nav'));
-			return;
-		}
 		const ping = event.target.closest('[data-ping-id]');
 		if (ping) {
 			await pingNode(ping);
@@ -383,25 +235,8 @@ export function mount(root, ctx) {
 			return;
 		const action = actionEl.getAttribute('data-action');
 
-		if (action === 'logout') {
-			await ctx.logout();
-			return;
-		}
-		if (action === 'reboot') {
-			await runReboot();
-			return;
-		}
 		if (action === 'updatevpn') {
-			await runJob('vpn');
-			return;
-		}
-		if (action === 'updatepackages') {
-			if (confirm('Обновить пакеты OpenWrt? Это может занять несколько минут.'))
-				await runJob('packages');
-			return;
-		}
-		if (action === 'autostart_off' || action === 'autostart_on') {
-			await simpleAction(action);
+			await runJob(ctx, 'vpn');
 			return;
 		}
 		if (action.startsWith('select:') || action.startsWith('priority:')) {

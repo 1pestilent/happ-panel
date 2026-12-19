@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { toast, openProgress } from './ui.js';
+import { renderHeader } from './header.js';
 import * as dashboard from './views/dashboard.js';
 import * as country from './views/country.js';
 import * as routing from './views/routing.js';
@@ -30,6 +31,9 @@ function currentRoute() {
 
 function showLogin(message = '') {
 	state = null;
+	const header = document.getElementById('headerActions');
+	if (header)
+		header.innerHTML = '';
 	setSubtitle('вход');
 	const error = message
 		? '<div class="msg error">' + message + '</div>'
@@ -76,8 +80,10 @@ async function loadState() {
 }
 
 async function refresh() {
-	if (await loadState())
+	if (await loadState()) {
+		renderHeader(ctx);
 		renderRoute();
+	}
 }
 
 const ctx = {
@@ -124,6 +130,8 @@ window.addEventListener('hashchange', () => {
 });
 
 (async function init() {
-	if (await loadState())
+	if (await loadState()) {
+		renderHeader(ctx);
 		renderRoute();
+	}
 })();
