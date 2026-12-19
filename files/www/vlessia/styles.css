@@ -171,3 +171,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:
 
 .brand-title{font-size:2.4rem;letter-spacing:-.03em}
 @media(max-width:520px){.brand-title{font-size:1.95rem}}
+
+
+.brand-mark{font-size:0}
+.brand-mark svg{width:27px;height:27px;display:block}
