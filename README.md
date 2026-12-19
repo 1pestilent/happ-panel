@@ -1,167 +1,167 @@
 # Vlessia
 
-Vlessia — веб-панель для VLESS/Re:HomeProxy на OpenWrt.
+Vlessia is a web panel for VLESS/Re:HomeProxy on OpenWrt.
 
-Пакет содержит CGI-панель, скрипты фоновых обновлений и конфигурацию UCI. Все локальные особенности (корневая страница, HTTP-доступ, DNS-имя, cron-расписания и патчи Re:HomeProxy) вынесены в `/etc/config/vlessia`. В панели также есть управление пользовательскими правилами маршрутизации.
+The package contains the CGI panel, background update scripts and UCI configuration. All local details (root page, HTTP access, DNS name, cron schedules and Re:HomeProxy patches) are stored in `/etc/config/vlessia`. The panel also manages custom routing rules.
 
-## Выбор страны
+## Country selection
 
-Раздел «Страна» внутри «Маршрутизации» переключает режим Re:HomeProxy:
+The **Country** section inside **Routing** switches the Re:HomeProxy mode:
 
-- **Россия** — `proxy_banned_ru`: обычный трафик напрямую, российские списки блокировок через VPN.
-- **Китай** — `bypass_cn`: китайские домены и IP напрямую, остальное через VPN; используются встроенные китайские списки и DNS.
-- **Иран** — `bypass_ir`: иранские домены и IP напрямую, остальное через VPN.
-- **Весь трафик через VPN** — `global`; пользовательские правила маршрутизации в этом режиме не применяются.
+- **Russia** — `proxy_banned_ru`: blocklists go through VPN, everything else stays direct.
+- **China** — `bypass_cn`: Chinese domains and IPs stay direct, everything else goes through VPN; built-in Chinese lists and DNS are used.
+- **Iran** — `bypass_ir`: Iranian domains and IPs stay direct, everything else goes through VPN.
+- **All traffic via VPN** — `global`; custom routing rules are not applied in this mode.
 
-Отдельного переключателя «политика обхода» нет: режим страны уже определяет политику. Он и пользовательские правила находятся на одном экране «Маршрутизация».
+There is no separate routing-policy toggle: the country mode already defines the policy. It and the custom rules live on the same **Routing** screen.
 
-## Пользовательские правила маршрутизации
+## Custom routing rules
 
-В разделе «Маршрутизация» можно добавить свой список доменов или IP/CIDR и выбрать для него одно из направлений:
+In **Routing**, you can add a list of domains or IP/CIDR entries and choose one of the directions:
 
-- «Напрямую» — `direct-out`;
-- «Через VPN» — `main-out`;
-- «Заблокировать» — `reject`.
+- **Direct** — `direct-out`;
+- **Via VPN** — `main-out`;
+- **Block** — `reject`.
 
-Списки сохраняются как UCI-секции `homeproxy.vlessia_rt_*`; старые правила `vlessia_exc_*` также показываются здесь и могут быть удалены. Они применяются в selective-режимах Re:HomeProxy и имеют приоритет над встроенными RU-списками. Поддерживается до 500 записей в одном списке; домены матчатся по суффиксу, IP можно указывать без маски (добавится `/32` или `/128`). После изменения HomeProxy перезапускается; при ошибке применения конфигурация восстанавливается.
+Lists are stored as UCI sections `homeproxy.vlessia_rt_*`; legacy `vlessia_exc_*` rules are shown here as well and can be removed. They apply in Re:HomeProxy selective modes and take precedence over built-in RU lists. Up to 500 entries are supported per list; domains match by suffix, and IPs can be entered without a mask (`/32` or `/128` is added automatically). HomeProxy restarts after changes; on failure the configuration is restored.
 
-Внешние URL и бинарные `.srs` в этот интерфейс пока не входят.
+External URLs and binary `.srs` files are not part of this UI yet.
 
-## Локализация
+## Localization
 
-В шапке рядом с шестерёнкой есть переключатель **RU / EN** с флагами. Выбранный язык сохраняется в браузере (`localStorage`) и применяется к интерфейсу SPA; переключаться можно без перезагрузки.
+Next to the gear icon in the header there is an **RU / EN** switch with flags. The selected language is saved in the browser (`localStorage`) and applied to the SPA interface; switching does not reload the page.
 
-## Настройки
+## Settings
 
-Пункт **«Настройки»** в меню шестерёнки открывает экран с:
+The **Settings** item in the gear menu opens a screen with:
 
-- переключателем автозапуска VPN;
-- отдельным перезапуском VPN;
-- перезагрузкой роутера по расписанию: выбор дней недели и времени (опция `schedule_reboot`);
-- расписанием обновления подписок (`schedule_subscriptions`) и трафика (`schedule_traffic`);
-- кнопкой перезагрузки роутера сейчас;
-- кнопкой обновления пакетов OpenWrt;
-- выбором темы: авто / светлая / тёмная.
+- VPN autostart toggle;
+- separate VPN restart;
+- scheduled router reboot: weekday selection and time (`schedule_reboot`);
+- subscription update schedule (`schedule_subscriptions`) and traffic update schedule (`schedule_traffic`);
+- manual router reboot button;
+- OpenWrt package update button;
+- theme selection: auto / light / dark.
 
-Расписание перезагрузки сохраняется в `/etc/config/vlessia` и применяется через `/root/vlessia-apply.sh`; при отключении в cron записывается `off`.
+The reboot schedule is stored in `/etc/config/vlessia` and applied through `/root/vlessia-apply.sh`; disabling it writes `off` to cron.
 
-## Диагностика
+## Diagnostics
 
-Пункт **«Диагностика»** в меню шестерёнки показывает состояние VPN и автозапуска, ошибки подписок, журнал применения `/tmp/vlessia-apply.log` и позволяет проверить внешний IP через Cloudflare trace.
+The **Diagnostics** item in the gear menu shows VPN and autostart status, subscription errors, the apply log at `/tmp/vlessia-apply.log`, and lets you check the external IP through Cloudflare trace.
 
-## Срок действия подписки
+## Subscription expiry
 
-Если в `Subscription-Userinfo` указан `expire`, карточка подписки показывает дату окончания и число оставшихся дней; при остатке менее 4 дней выводится предупреждение.
+If `expire` is present in `Subscription-Userinfo`, the subscription card shows the expiry date and the number of days remaining. A warning is shown when fewer than 4 days remain.
 
-## SPA-интерфейс
+## SPA interface
 
-Панель собрана как SPA на `/vlessia/`: статические HTML/CSS/JS-модули и JSON API `/cgi-bin/vlessia-form`. Отдельный сервер или фреймворк не используется; браузер получает данные через `fetch`, действия выполняются без перезагрузки страницы. Старый GET `/cgi-bin/vlessia-form` перенаправляет на `/vlessia/`.
+The panel is a SPA at `/vlessia/`: static HTML/CSS/JS modules and the JSON API `/cgi-bin/vlessia-form`. No separate server or framework is used; the browser fetches data with `fetch` and actions run without reloading the page. The old GET `/cgi-bin/vlessia-form` redirects to `/vlessia/`.
 
-## Минимальные требования
+## Minimum requirements
 
-- OpenWrt 25.12.x с пакетным менеджером `apk` (проверено на 25.12.6); версии с `opkg` (например, 24.10) не поддерживаются.
-- Свободное место в overlay: около 1 МиБ занимает сам пакет; для установки с запасом нужно не менее 2 МиБ. Скрипт обновления пакетов требует резерв 2 МиБ, поэтому практически рекомендуется 8–10 МиБ свободного overlay.
-- RAM: сама панель не держит отдельного демона и почти не расходует память. Для Re:HomeProxy + `sing-box-extended` рекомендуется не менее 256 МБ ОЗУ; при 128 МБ возможны нехватка памяти и OOM. Для зашифрованных подписок минимум около 128 МБ, комфортно 256 МБ.
-- Архитектура: пакет архитектурно-независимый (`all`), но проверен на `mediatek/filogic` (aarch64). На других платформах нужны `happ-proxy`, `luci-app-re-homeproxy` и `sing-box-extended`, собранные под их архитектуру.
-- Установленные зависимости: `happ-proxy`, `luci-app-re-homeproxy`, `sing-box-extended`, `uhttpd`, `ucode`, `curl`, `coreutils-base64`.
-- Для VPN-части нужен TUN в ядре (обычно `kmod-tun`, ставится вместе с HomeProxy/Re:HomeProxy).
-- Доступ по SSH/root для установки `.apk` и правки UCI; браузер с JavaScript для панели.
-- Сеть: LAN-доступ к роутеру и WAN-доступ к серверам подписок.
+- OpenWrt 25.12.x with the `apk` package manager (tested on 25.12.6); versions using `opkg` (for example 24.10) are not supported.
+- Free overlay space: the package itself uses about 1 MiB; at least 2 MiB is needed for installation, and 8–10 MiB of free overlay is recommended in practice because the package update script requires a 2 MiB reserve.
+- RAM: the panel itself does not keep a separate daemon and uses almost no memory. For Re:HomeProxy + `sing-box-extended`, at least 256 MB of RAM is recommended; 128 MB may cause out-of-memory issues. Encrypted subscriptions need at least about 128 MB, with 256 MB being comfortable.
+- Architecture: the package is architecture-independent (`all`), but it was tested on `mediatek/filogic` (aarch64). Other platforms need `happ-proxy`, `luci-app-re-homeproxy` and `sing-box-extended` built for that architecture.
+- Installed dependencies: `happ-proxy`, `luci-app-re-homeproxy`, `sing-box-extended`, `uhttpd`, `ucode`, `curl`, `coreutils-base64`.
+- The VPN part requires TUN support in the kernel (usually `kmod-tun`, installed together with HomeProxy/Re:HomeProxy).
+- SSH/root access for installing `.apk` files and editing UCI; a browser with JavaScript for the panel.
+- Network: LAN access to the router and WAN access to subscription servers.
 
-## Зависимости
+## Dependencies
 
-Пакет требует установленные:
+The package requires:
 
-- `happ-proxy` (и обычно `luci-app-happ-proxy`);
+- `happ-proxy` (usually with `luci-app-happ-proxy`);
 - `luci-app-re-homeproxy`;
 - `sing-box-extended`;
 - `uhttpd`, `ucode`, `curl`, `coreutils-base64`.
 
-Часть этих пакетов может отсутствовать в официальных фидах OpenWrt — установите их из своих источников до `vlessia`.
+Some of these packages may not be present in the official OpenWrt feeds — install them from your own sources before installing `vlessia`.
 
-## Установка
+## Installation
 
-### В одну команду
+### One-command install
 
-На чистой OpenWrt 25.12.6 с `apk`:
+On a clean OpenWrt 25.12.6 with `apk`:
 
 ```sh
 wget -qO- https://raw.githubusercontent.com/1pestilent/vlessia/main/install.sh | sh
 ```
 
-Скрипт сам скачает зафиксированные версии `happ-proxy`, `luci-app-happ-proxy`, `luci-app-re-homeproxy`, `sing-box-extended` и `vlessia`, установит их, поставит `hpwnr`, применит конфигурацию и выведет адрес панели.
+The script downloads pinned versions of `happ-proxy`, `luci-app-happ-proxy`, `luci-app-re-homeproxy`, `sing-box-extended` and `vlessia`, installs them, installs `hpwnr`, applies the configuration and prints the panel URL.
 
-Если `wget` недоступен:
+If `wget` is not available:
 
 ```sh
 uclient-fetch -q -O - https://raw.githubusercontent.com/1pestilent/vlessia/main/install.sh | sh
 ```
 
-Проверить ссылки без установки:
+Check the download links without installing:
 
 ```sh
 wget -qO- https://raw.githubusercontent.com/1pestilent/vlessia/main/install.sh | sh -s -- --dry-run
 ```
 
-Скрипт требует интернет, root-доступ и OpenWrt 25.12.6; зависимости скачиваются с их GitHub-релизов.
+The script requires internet access, root access and OpenWrt 25.12.6; the dependencies are downloaded from their GitHub releases.
 
-### Вручную
+### Manual installation
 
-Скачайте `.apk` из раздела Releases и установите:
+Download the `.apk` from the Releases page and install it:
 
 ```sh
 apk add --allow-untrusted /tmp/vlessia-*.apk
 ```
 
-После установки выполняется `/root/vlessia-apply.sh`, который применяет настройки из `/etc/config/vlessia`.
+After installation, `/root/vlessia-apply.sh` runs automatically and applies the settings from `/etc/config/vlessia`.
 
-## Переход с прежней версии
+## Upgrading from a previous version
 
-Пакет переименован. Удалите старый пакет до установки нового:
+The package was renamed. Remove the old package before installing the new one:
 
 ```sh
 apk del happ-panel
 ```
 
-Старый URL `/cgi-bin/happ-form` и cookie `happ_auth` больше не используются. После установки проверьте `/etc/crontabs/root`: старый блок с задачами нужно удалить, новый блок `# BEGIN vlessia` создаст `/root/vlessia-apply.sh`.
+The old URL `/cgi-bin/happ-form` and the `happ_auth` cookie are no longer used. After installation, check `/etc/crontabs/root`: remove the old task block; `/root/vlessia-apply.sh` creates the new `# BEGIN vlessia` block.
 
-## Настройка
+## Configuration
 
-Конфиг:
+View the configuration:
 
 ```sh
 uci show vlessia
 ```
 
-| Опция | По умолчанию | Назначение |
+| Option | Default | Purpose |
 |---|---|---|
-| `root_page` | `1` | Подменять `/www/index.html` страницей панели. Исходный файл LuCI сохраняется в `/www/index.html.luci`. |
-| `http_panel` | `1` | Разрешить HTTP-доступ к панели (`uhttpd.main.redirect_https=0`). `0` — вернуть HTTPS-редирект. |
-| `dns_name` | `vpn.lan` | Дополнительное локальное имя. `off` — отключить. |
-| `router_ip` | `192.168.2.1` | IP для DNS-записи. |
-| `schedule_subscriptions` | `30 3 * * *` | Cron обновления всех подписок. `off` — отключить. |
-| `schedule_traffic` | `*/30 * * * *` | Cron обновления данных трафика. `off` — отключить. |
-| `schedule_reboot` | `0 4 * * *` | Cron перезагрузки. `off` — отключить. |
-| `patch_test_outnodes` | `1` | Добавлять тестовые outbound-узлы для проверки серверов из панели. |
-| `patch_ru_local_rules` | `1` | Использовать локальные `.srs` для RU-правил вместо загрузки с GitHub. |
-| `patch_large_subscriptions` | `1` | Увеличить лимит ответа генератора конфигурации до 4 МиБ для больших подписок. |
-| `hide_happ_menu` | `1` | Скрыть пункт HAPP Subscriptions из меню LuCI. |
-| `hide_homeproxy_menu` | `1` | Скрыть пункт Re:HomeProxy из меню LuCI. |
+| `root_page` | `1` | Replace `/www/index.html` with the panel page. The original LuCI file is saved as `/www/index.html.luci`. |
+| `http_panel` | `1` | Allow HTTP access to the panel (`uhttpd.main.redirect_https=0`). `0` restores the HTTPS redirect. |
+| `dns_name` | `vpn.lan` | Additional local DNS name. `off` disables it. |
+| `router_ip` | `192.168.2.1` | IP address for the DNS record. |
+| `schedule_subscriptions` | `30 3 * * *` | Cron schedule for updating all subscriptions. `off` disables it. |
+| `schedule_traffic` | `*/30 * * * *` | Cron schedule for updating traffic statistics. `off` disables it. |
+| `schedule_reboot` | `0 4 * * *` | Cron schedule for router reboot. `off` disables it. |
+| `patch_test_outnodes` | `1` | Add test outbound nodes for checking servers from the panel. |
+| `patch_ru_local_rules` | `1` | Use local `.srs` files for RU rules instead of downloading them from GitHub. |
+| `patch_large_subscriptions` | `1` | Raise the configuration generator response limit to 4 MiB for large subscriptions. |
+| `hide_happ_menu` | `1` | Hide the HAPP Subscriptions entry from the LuCI menu. |
+| `hide_homeproxy_menu` | `1` | Hide the Re:HomeProxy entry from the LuCI menu. |
 
-Изменения применяются командой:
+Apply changes with:
 
 ```sh
 uci commit vlessia
 /root/vlessia-apply.sh
 ```
 
-Скрипт создания/восстановления резервной копии и лог применения: `/tmp/vlessia-apply.log`.
+Backup creation/restoration and the apply log are at `/tmp/vlessia-apply.log`.
 
 ### LuCI
 
-Пакет добавляет пункт **Services → Vlessia** (LuCI-view, который открывает `/cgi-bin/vlessia-form`). Пункты HAPP Subscriptions и Re:HomeProxy по умолчанию скрыты: их menu-файлы переносятся в `/usr/share/luci/menu.d/.vlessia-hidden/`, сами пакеты и их страницы остаются установленными.
+The package adds **Services → Vlessia** (a LuCI view that opens `/cgi-bin/vlessia-form`). HAPP Subscriptions and Re:HomeProxy entries are hidden by default: their menu files are moved to `/usr/share/luci/menu.d/.vlessia-hidden/`, while the packages and their pages remain installed.
 
-Чтобы вернуть пункт меню, установите соответствующую опцию в `0` и примените конфиг:
+To restore a menu entry, set the corresponding option to `0` and apply the configuration:
 
 ```sh
 uci set vlessia.main.hide_rehomeproxy_menu='0'
@@ -169,29 +169,29 @@ uci commit vlessia
 /root/vlessia-apply.sh
 ```
 
-При скрытии Re:HomeProxy его страницы (Core & Tools, DNS, сервер, диагностика) также пропадают из меню; Vlessia не заменяет эти настройки.
+When Re:HomeProxy is hidden, its pages (Core & Tools, DNS, server, diagnostics) also disappear from the menu; Vlessia does not replace those settings.
 
-### Корневая страница
+### Root page
 
-- `root_page=1`: `/www/index.html` заменяется страницей панели. На HTTP-адресе и по имени `vpn.lan` открывается панель, на HTTPS по IP — LuCI (логика задаётся страницей панели).
-- `root_page=0`: восстанавливается `/www/index.html.luci`, панель остаётся доступна по `/vlessia.html` и `/cgi-bin/vlessia-form`.
+- `root_page=1`: `/www/index.html` is replaced with the panel page. The panel opens at the HTTP address and at the `vpn.lan` name; HTTPS access by IP opens LuCI (the behavior is defined by the panel page).
+- `root_page=0`: `/www/index.html.luci` is restored; the panel remains available at `/vlessia.html` and `/cgi-bin/vlessia-form`.
 
-После обновления LuCI вне панели может потребоваться повторно выполнить `/root/vlessia-apply.sh`. Кнопка «Обновить пакеты» в панели выполняет этот скрипт автоматически.
+After updating LuCI outside the panel, you may need to run `/root/vlessia-apply.sh` again. The **Update packages** button in the panel runs this script automatically.
 
-### Патчи Re:HomeProxy
+### Re:HomeProxy patches
 
-Пакет содержит готовые варианты файлов:
+The package contains ready-made file variants:
 
 - `/etc/homeproxy/scripts/generate_client.uc`;
 - `/etc/homeproxy/scripts/homeproxy.uc`.
 
-Применение проверено с версией Re:HomeProxy из этого репозитория `2026.06.29-r1` (и установленными зависимостями). Если установленная версия отличается, скрипт не будет перезаписывать неизвестный файл и запишет предупреждение в лог.
+The patches were tested with Re:HomeProxy `2026.06.29-r1` from this repository (with its dependencies installed). If the installed version differs, the script will not overwrite the unknown file and will log a warning.
 
-Параметры трёх патчей независимы; при переключении опций скрипт пересобирает файл из известного исходного варианта. Для `patch_ru_local_rules=1` рядом кладутся локальные `.srs` в `/etc/homeproxy/resources/`.
+The three patch options are independent; when an option is toggled, the script rebuilds the file from a known source variant. With `patch_ru_local_rules=1`, local `.srs` files are placed in `/etc/homeproxy/resources/`.
 
 ## Cron
 
-Скрипт добавляет собственный блок в `/etc/crontabs/root`:
+The script adds its own block to `/etc/crontabs/root`:
 
 ```text
 # BEGIN vlessia
@@ -199,19 +199,19 @@ uci commit vlessia
 # END vlessia
 ```
 
-Остальные строки crontab сохраняются. Если раньше вы добавляли эти задачи вручную, удалите старые дубли после включения пакета.
+Other crontab lines are preserved. If you added these tasks manually earlier, remove the old duplicates after enabling the package.
 
-## Безопасность
+## Security
 
-- `http_panel=1` отключает перенаправление на HTTPS для всего `uhttpd`: панель с паролем доступна по LAN в открытом виде. Используйте только в доверенной сети.
-- Пакет не подписан; при установке используется `--allow-untrusted`.
-- Пакет не заменяет `happ-proxy`/Re:HomeProxy/`sing-box`.
+- `http_panel=1` disables HTTPS redirect for all of `uhttpd`: the password-protected panel is available over LAN in plain HTTP. Use it only in a trusted network.
+- The package is not signed; installation uses `--allow-untrusted`.
+- The package does not replace `happ-proxy`, Re:HomeProxy or `sing-box`.
 
-## Сборка
+## Build
 
-GitHub Actions собирает `.apk` в OpenWrt SDK 25.12.6 для `mediatek/filogic`. При пуше тега `v*` файл также прикрепляется к GitHub Release.
+GitHub Actions builds the `.apk` with the OpenWrt SDK 25.12.6 for `mediatek/filogic`. When a `v*` tag is pushed, the file is also attached to a GitHub Release.
 
-Локальная сборка (Linux с OpenWrt SDK):
+Local build (Linux with the OpenWrt SDK):
 
 ```sh
 cp -a Makefile files /path/to/sdk/package/vlessia/
@@ -219,6 +219,6 @@ cd /path/to/sdk
 make package/vlessia/compile V=s
 ```
 
-## Лицензия
+## License
 
-MIT. См. `LICENSE`. Сторонние списки `.srs` в `files/usr/share/vlessia/resources/` распространяются на условиях их источников (Re:HomeProxy / Re-filter / allow-domains).
+MIT. See `LICENSE`. Third-party `.srs` lists in `files/usr/share/vlessia/resources/` are distributed under the terms of their sources (Re:HomeProxy / Re-filter / allow-domains).
