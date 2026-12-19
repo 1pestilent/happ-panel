@@ -126,12 +126,9 @@ function page(title, body) {
     else if (action === 'reboot') msg = 'Перезагружаем роутер…';
     else if (action === 'updatevpn') msg = 'Обновляем серверы…';
     else if (action === 'updatepackages') msg = 'Обновляем пакеты…';
-    else if (action === 'exceptions') msg = 'Открываем исключения…';
     else if (action === 'routing') msg = 'Открываем маршрутизацию…';
     else if (action === 'add_routing') msg = 'Сохраняем правило…';
     else if (action.indexOf('remove_routing:') === 0) msg = 'Удаляем правило…';
-    else if (action === 'add_exception') msg = 'Сохраняем исключение…';
-    else if (action.indexOf('remove_exception:') === 0) msg = 'Удаляем исключение…';
     text.textContent = msg;
     overlay.hidden = false;
   });
@@ -577,7 +574,7 @@ function wait_hp_running(secs) {
 	return get_hp_state().running;
 }
 
-function normalize_exception_domain(s) {
+function normalize_domain_entry(s) {
 	s = trim(s);
 	if (!length(s))
 		return '';
@@ -595,80 +592,9 @@ function normalize_exception_domain(s) {
 	return s;
 }
 
-function get_exceptions() {
-	let out = [];
-	let raw = trim(run("uci -q show homeproxy 2>/dev/null | grep '=routing_rule$'"));
-	if (!length(raw))
-		return out;
-	for (let line in split(raw, '\n')) {
-		let ln = trim(line);
-		let eq = index(ln, '=');
-		if (eq < 10)
-			continue;
-		let full = substr(ln, 0, eq);
-		if (substr(full, 0, 10) != 'homeproxy.')
-			continue;
-		let id = substr(full, 10);
-		if (substr(id, 0, 12) != 'vlessia_exc_')
-			continue;
-		let domain = trim(run('uci -q get homeproxy.' + id + '.domain_suffix 2>/dev/null'));
-		if (!length(domain))
-			continue;
-		push(out, { id: id, domain: domain });
-	}
-	return out;
-}
-
-function add_exception_rule(domain) {
-	let id = 'vlessia_exc_' + trim(run('cat /proc/sys/kernel/random/uuid 2>/dev/null | cut -c1-8'));
-	if (!match(id, /^vlessia_exc_[0-9a-f]+$/))
-		id = 'vlessia_exc_' + trim(run('date +%s'));
-	run('uci set homeproxy.' + id + '=routing_rule 2>&1');
-	run('uci set homeproxy.' + id + '.enabled=' + sh_quote('1') + ' 2>&1');
-	run('uci set homeproxy.' + id + '.label=' + sh_quote('Исключение: ' + domain) + ' 2>&1');
-	run('uci set homeproxy.' + id + '.mode=' + sh_quote('default') + ' 2>&1');
-	run('uci set homeproxy.' + id + '.action=' + sh_quote('route') + ' 2>&1');
-	run('uci set homeproxy.' + id + '.outbound=' + sh_quote('direct-out') + ' 2>&1');
-	run('uci add_list homeproxy.' + id + '.domain_suffix=' + sh_quote(domain) + ' 2>&1');
-	run('uci set homeproxy.config.show_advanced_rules=' + sh_quote('1') + ' 2>&1');
-	return trim(run('uci commit homeproxy 2>&1'));
-}
-
-function render_exceptions(msg, mtype) {
-	let list = get_exceptions();
-	let message = '';
-	if (length(msg))
-		message = '<div class="msg ' + (mtype || 'ok') + '">' + esc(msg) + '</div>';
-	let body = '<div style="display:flex;justify-content:flex-end;margin-bottom:8px">'
-		+ '<a class="btn secondary" href="/cgi-bin/vlessia-form">Назад в панель</a></div>'
-		+ message
-		+ '<div class="card"><h2>Исключения из VPN</h2>'
-		+ '<p class="note">Указанные домены и их поддомены будут ходить напрямую, в обход VPN. Правило имеет приоритет над списками Re:HomeProxy.</p>'
-		+ '<form method="post" action="/cgi-bin/vlessia-form" autocomplete="off">'
-		+ '<label>Домен<input type="text" name="domain" required placeholder="example.com" autocapitalize="off" spellcheck="false"></label>'
-		+ '<input type="hidden" name="action" value="add_exception">'
-		+ '<button class="btn" type="submit">Добавить</button>'
-		+ '</form></div>'
-		+ '<div class="card"><h2>Список</h2>';
-	if (!length(list)) {
-		body += '<p class="sub-empty">Исключений пока нет.</p>';
-	} else {
-		for (let e in list) {
-			body += '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e5e7eb">'
-				+ '<span><b>' + esc(e.domain) + '</b></span>'
-				+ '<form method="post" action="/cgi-bin/vlessia-form">'
-				+ '<input type="hidden" name="action" value="remove_exception:' + esc(e.id) + '">'
-				+ '<button class="btn secondary" type="submit">Удалить</button></form></div>';
-		}
-	}
-	body += '</div>'
-		+ '<p class="note">Правило сохраняется в Re:HomeProxy → правила маршрутизации. После изменения VPN перезапускается на несколько секунд.</p>';
-	respond('Vlessia — исключения', body);
-}
-
 function normalize_routing_domain(s) {
 	s = replace(trim(s), /^\*\./, '');
-	return normalize_exception_domain(s);
+	return normalize_domain_entry(s);
 }
 
 function normalize_cidr_entry(s) {
@@ -723,7 +649,7 @@ function get_custom_routes() {
 		if (substr(full, 0, 10) != 'homeproxy.')
 			continue;
 		let id = substr(full, 10);
-		if (substr(id, 0, 11) != 'vlessia_rt_')
+		if (substr(id, 0, 11) != 'vlessia_rt_' && substr(id, 0, 12) != 'vlessia_exc_')
 			continue;
 		let label = trim(run('uci -q get homeproxy.' + id + '.label 2>/dev/null'));
 		let action = trim(run('uci -q get homeproxy.' + id + '.action 2>/dev/null')) || 'route';
@@ -963,7 +889,6 @@ function finish(msg, mtype, title) {
 		top_actions += '<span class="ping-result" id="currentCheckResult"></span>';
 	}
 	top_actions += '<button class="btn secondary" name="action" value="routing">Маршрутизация</button>';
-	top_actions += '<button class="btn secondary" name="action" value="exceptions">Исключения</button>';
   top_actions += '<button class="btn secondary" name="action" value="logout">Выйти</button></form>';
 
 	let update_actions = '<form method="post" action="/cgi-bin/vlessia-form" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:8px">'
@@ -1314,7 +1239,7 @@ if (match(action, /^remove_routing:/)) {
 	for (let r in get_custom_routes())
 		if (r.id == id)
 			found = true;
-	if (!found || !match(id, /^vlessia_rt_[A-Za-z0-9_]+$/))
+	if (!found || !match(id, /^(vlessia_rt_|vlessia_exc_)[A-Za-z0-9_]+$/))
 		render_routing('Правило не найдено. Обновите страницу.', 'error');
 
 	run('cp /etc/config/homeproxy /tmp/homeproxy-routing.bak 2>/dev/null');
@@ -1338,68 +1263,6 @@ if (match(action, /^remove_routing:/)) {
 	}
 	run('rm -f /tmp/homeproxy-routing.bak');
 	render_routing('Правило удалено.', 'ok');
-}
-
-if (action == 'exceptions') {
-	render_exceptions('', '');
-}
-
-if (action == 'add_exception') {
-	let domain = normalize_exception_domain(form.domain || '');
-	if (!length(domain))
-		render_exceptions('Укажите корректный домен, например example.com.', 'error');
-	for (let e in get_exceptions())
-		if (e.domain == domain)
-			render_exceptions('Домен ' + domain + ' уже есть в исключениях.', 'warn');
-
-	run('cp /etc/config/homeproxy /tmp/homeproxy-exceptions.bak 2>/dev/null');
-	let commit_out = add_exception_rule(domain);
-	if (length(commit_out)) {
-		run('cp /tmp/homeproxy-exceptions.bak /etc/config/homeproxy 2>/dev/null; rm -f /tmp/homeproxy-exceptions.bak');
-		render_exceptions('Не удалось сохранить исключение: ' + commit_out, 'error');
-	}
-	run('rm -f /tmp/homeproxy-exceptions.bak');
-
-	let hp = get_hp_state();
-	let restarted = true;
-	if (hp.running) {
-		run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
-		wait_hp_running(10);
-		restarted = get_hp_state().running;
-	}
-	if (restarted)
-		render_exceptions('Домен ' + domain + ' добавлен в исключения.', 'ok');
-	render_exceptions('Домен ' + domain + ' добавлен, но HomeProxy не запустился. Проверьте основной сервер и логи.', 'warn');
-}
-
-if (match(action, /^remove_exception:/)) {
-	let id = substr(action, index(action, ':') + 1);
-	let found = false;
-	for (let e in get_exceptions())
-		if (e.id == id)
-			found = true;
-	if (!found || !match(id, /^vlessia_exc_[A-Za-z0-9_]+$/))
-		render_exceptions('Исключение не найдено. Обновите страницу.', 'error');
-
-	run('cp /etc/config/homeproxy /tmp/homeproxy-exceptions.bak 2>/dev/null');
-	run('uci -q delete homeproxy.' + id + ' 2>/dev/null');
-	let commit_out = trim(run('uci commit homeproxy 2>&1'));
-	if (length(commit_out)) {
-		run('cp /tmp/homeproxy-exceptions.bak /etc/config/homeproxy 2>/dev/null; rm -f /tmp/homeproxy-exceptions.bak');
-		render_exceptions('Не удалось удалить исключение: ' + commit_out, 'error');
-	}
-	run('rm -f /tmp/homeproxy-exceptions.bak');
-
-	let hp = get_hp_state();
-	let restarted = true;
-	if (hp.running) {
-		run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
-		wait_hp_running(10);
-		restarted = get_hp_state().running;
-	}
-	if (restarted)
-		render_exceptions('Исключение удалено.', 'ok');
-	render_exceptions('Исключение удалено, но HomeProxy не запустился. Проверьте основной сервер и логи.', 'warn');
 }
 
 if (action == 'add') {
