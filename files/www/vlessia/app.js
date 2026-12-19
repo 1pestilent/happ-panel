@@ -1,10 +1,9 @@
-import { api } from './api.js?v=1.1.0-3';
-import { toast, openProgress } from './ui.js?v=1.1.0-3';
-import { renderHeader } from './header.js?v=1.1.0-3';
-import { t, getLang } from './i18n.js?v=1.1.0-3';
-import * as dashboard from './views/dashboard.js?v=1.1.0-3';
-import * as country from './views/country.js?v=1.1.0-3';
-import * as routing from './views/routing.js?v=1.1.0-3';
+import { api } from './api.js?v=1.1.0-4';
+import { toast, openProgress } from './ui.js?v=1.1.0-4';
+import { renderHeader } from './header.js?v=1.1.0-4';
+import { t, getLang } from './i18n.js?v=1.1.0-4';
+import * as dashboard from './views/dashboard.js?v=1.1.0-4';
+import * as routing from './views/routing.js?v=1.1.0-4';
 
 const appEl = document.getElementById('app');
 
@@ -12,7 +11,6 @@ let state = null;
 
 const routes = {
 	'': { title: 'панель управления VPN', view: dashboard },
-	'country': { title: 'страна', view: country },
 	'routing': { title: 'маршрутизация', view: routing }
 };
 
@@ -22,6 +20,8 @@ function setSubtitle(text) {
 
 function currentRoute() {
 	let key = location.hash.replace(/^#\/?/, '');
+	if (key === 'country')
+		key = 'routing';
 	if (!routes[key])
 		key = '';
 	return key;

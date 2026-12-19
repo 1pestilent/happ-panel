@@ -1,7 +1,7 @@
-import { esc } from './utils.js?v=1.1.0-3';
-import { runJob, runReboot } from './actions.js?v=1.1.0-3';
-import { icon, flag } from './icons.js?v=1.1.0-3';
-import { t, getLang, setLang, modeInfo, resultMessage } from './i18n.js?v=1.1.0-3';
+import { esc } from './utils.js?v=1.1.0-4';
+import { runJob, runReboot } from './actions.js?v=1.1.0-4';
+import { icon, flag } from './icons.js?v=1.1.0-4';
+import { t, getLang, setLang, modeInfo, resultMessage } from './i18n.js?v=1.1.0-4';
 
 const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
 	+ '<circle cx="12" cy="12" r="3"></circle>'
@@ -35,8 +35,7 @@ export function renderHeader(ctx) {
 		+ '<summary class="brand-gear" aria-label="' + esc(t('Настройки')) + '" title="' + esc(t('Настройки')) + '">' + GEAR + '</summary>'
 		+ '<div class="more-menu-body">'
 		+ '<div class="more-menu-label">' + t('Настройки') + '</div>'
-		+ item('data-header-nav="country"', 'globe', t('Страна'), '<span class="menu-item-value">' + esc(mode) + '</span>')
-		+ item('data-header-nav="routing"', 'route', t('Маршрутизация'))
+		+ item('data-header-nav="routing"', 'route', t('Маршрутизация'), '<span class="menu-item-value">' + esc(mode) + '</span>')
 		+ '<div class="more-menu-label">' + t('Система') + '</div>'
 		+ item('data-header-action="' + (enabled ? 'autostart_off' : 'autostart_on') + '"', 'power',
 			enabled ? t('Отключить автозапуск') : t('Включить автозапуск'))

@@ -207,3 +207,30 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:
   .mode-option-check,.mode-option-flag > svg:not(.lang-flag){color:#93c5fd}
 }
 @media(max-width:520px){.mode-grid{grid-template-columns:1fr}}
+
+
+.routing-country .country-apply{width:auto;min-width:180px;margin-top:14px}
+@media(max-width:520px){.routing-country .country-apply{width:100%}}
+.route-list{display:flex;flex-direction:column;gap:8px}
+.route-item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 13px;border:1px solid #e5e7eb;border-radius:12px;flex-wrap:nowrap;background:#fff}
+.route-title{font-weight:700;line-height:1.25;word-break:break-word}
+.route-badges{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 5px}
+.route-chip{font-size:.72rem;padding:4px 8px;background:#f1f5f9;color:#475569}
+.route-chip.target-direct{background:#dcfce7;color:#166534}
+.route-chip.target-proxy{background:#dbeafe;color:#1d4ed8}
+.route-chip.target-block{background:#fee2e2;color:#991b1b}
+.route-preview{word-break:break-word}
+.icon-btn{flex:none;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;background:#f1f5f9;color:#64748b;cursor:pointer;padding:0;margin:0}
+.icon-btn:hover{background:#fee2e2;color:#dc2626}
+.icon-btn.danger{color:#dc2626}
+.icon-btn:disabled{opacity:.5;cursor:default}
+.icon-btn svg{width:18px;height:18px;display:block}
+@media(prefers-color-scheme:dark){
+  .route-item{background:#111418;border-color:#30363d}
+  .route-chip{background:#2b3440;color:#cbd5e1}
+  .route-chip.target-direct{background:#14532d;color:#bbf7d0}
+  .route-chip.target-proxy{background:#1e3a8a;color:#bfdbfe}
+  .route-chip.target-block{background:#450a0a;color:#fecaca}
+  .icon-btn{background:#2b3440;color:#cbd5e1}
+  .icon-btn:hover{background:#450a0a;color:#fecaca}
+}
