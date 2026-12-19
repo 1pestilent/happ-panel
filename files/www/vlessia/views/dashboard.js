@@ -63,7 +63,7 @@ function serverGroup(title, list, state) {
 			+ '<span class="note">' + esc(node.type) + ' · ' + esc(node.address) + ':' + esc(node.port) + '</span></div>'
 			+ '<div class="server-actions">'
 			+ '<span class="ping-result" id="ping-' + esc(node.id) + '"></span>'
-			+ '<button class="btn secondary ping-btn" type="button" data-ping-id="' + esc(node.id) + '">' + icon('activity') + '<span>' + t('Проверка') + '</span></button>'
+			+ '<button class="btn secondary ping-btn" type="button" data-ping-id="' + esc(node.id) + '">' + icon('activity') + '<span>' + t('Пинг') + '</span></button>'
 			+ (node.id === main ? '<span class="chip server-choice">' + t('выбран') + '</span>' : '<button class="btn server-choice" type="button" data-action="select:' + esc(node.id) + '">' + icon('check') + '<span>' + t('Выбрать') + '</span></button>')
 			+ '</div></div>';
 	}
@@ -102,8 +102,8 @@ function serversCard(state) {
 			content = '<p>' + t('Серверов нет. Добавьте или обновите подписку.') + '</p>';
 	}
 	return '<div class="card"><div class="section-head"><h2>' + t('Доступные серверы') + '</h2>'
-		+ '<button class="btn secondary" type="button" id="checkAllBtn">' + icon('activity') + '<span>' + t('Проверить все') + '</span></button></div>'
-		+ content + '<p class="note">' + t('Проверка выполняет реальный HTTP-запрос через узел — как обычный трафик через VPN.') + '</p></div>';
+		+ '<button class="btn secondary" type="button" id="checkAllBtn">' + icon('activity') + '<span>' + t('Пинговать все') + '</span></button></div>'
+		+ content + '<p class="note">' + t('Пинг выполняет реальный HTTP-запрос через узел — как обычный трафик через VPN.') + '</p></div>';
 }
 
 function addSubscriptionsDialog() {
@@ -162,7 +162,7 @@ export function mount(root, ctx) {
 			return;
 		button.disabled = true;
 		out.className = 'ping-result';
-		out.textContent = t('проверяем…');
+		out.textContent = t('пингуем…');
 		const res = await ctx.request('ping:' + id);
 		if (res && res.authed === false)
 			return;
@@ -227,7 +227,7 @@ export function mount(root, ctx) {
 				return;
 			checkAllBtn.disabled = true;
 			const oldText = checkAllBtn.textContent;
-			checkAllBtn.textContent = t('Проверяем…');
+			checkAllBtn.textContent = t('Пингуем…');
 			const buttons = Array.from(root.querySelectorAll('.ping-btn'));
 			await Promise.all(buttons.map(pingNode));
 			checkAllBtn.disabled = false;
