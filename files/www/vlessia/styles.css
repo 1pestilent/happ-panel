@@ -290,3 +290,24 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:
 
 
 .status-card>.status-hero:last-child{border-bottom:0}
+
+
+@media(max-width:600px){
+  body{padding:14px}
+  .card{padding:16px}
+  .brand-main{padding:14px;gap:10px}
+  .brand-gear{width:38px;height:38px;border-radius:11px}
+  .status-hero{padding:14px}
+}
+@media(max-width:420px){
+  .brand-main{padding:12px;gap:10px}
+  .brand-mark{width:34px;height:34px}
+  .brand-mark svg{width:34px;height:34px}
+  .brand-title{font-size:1.75rem}
+}
+@media(max-width:520px){
+  .sub-item{padding:12px}
+  .traffic{flex:1 1 100%;width:100%;min-width:0;flex-wrap:wrap;gap:6px}
+  .traffic-bar{flex:1 1 100%;width:100%}
+  .traffic-text{white-space:normal}
+}
