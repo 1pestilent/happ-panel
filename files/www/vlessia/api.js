@@ -1,4 +1,4 @@
-import { t } from './i18n.js?v=1.1.0-6';
+import { t } from './i18n.js?v=1.1.0-7';
 
 const API_URL = '/cgi-bin/vlessia-form';
 

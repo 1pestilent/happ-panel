@@ -1,7 +1,7 @@
-import { esc, trafficHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-6';
-import { runJob, runVpn } from '../actions.js?v=1.1.0-6';
-import { icon, flag } from '../icons.js?v=1.1.0-6';
-import { t, modeInfo, resultMessage } from '../i18n.js?v=1.1.0-6';
+import { esc, trafficHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-7';
+import { runJob, runVpn } from '../actions.js?v=1.1.0-7';
+import { icon, flag } from '../icons.js?v=1.1.0-7';
+import { t, modeInfo, resultMessage } from '../i18n.js?v=1.1.0-7';
 
 function modeTitle(state) {
 	return modeInfo(state.mode && state.mode.id, 'title') || (state.mode && state.mode.title) || '—';
@@ -30,7 +30,7 @@ function statusCard(state) {
 		+ '<div class="stat"><div class="stat-label">' + t('Серверов') + '</div><div class="stat-value">' + (state.nodes || []).length + '</div></div>'
 		+ '<div class="stat"><div class="stat-label">' + t('Подписок') + '</div><div class="stat-value">' + (state.subscriptions || []).length + '</div></div>'
 		+ '<div class="stat"><div class="stat-label">' + t('Режим') + '</div><div class="stat-value mode-value">' + modeSymbol(state) + '<span>' + esc(modeTitle(state)) + '</span></div></div>'
-		+ '<div class="stat"><div class="stat-label">' + t('Автозапуск') + '</div><div class="stat-value">'
+		+ '<div class="stat"><div class="stat-label">' + t('Автозапуск VPN') + '</div><div class="stat-value">'
 		+ (state.hp && state.hp.enabled ? '<span class="badge on">' + t('Включён') + '</span>' : '<span class="badge off">' + t('Выключен') + '</span>')
 		+ '</div></div></div></div>';
 }
