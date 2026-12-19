@@ -1,7 +1,7 @@
-import { esc, trafficHtml, expiryHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-17';
-import { runJob, runVpn } from '../actions.js?v=1.1.0-17';
-import { icon } from '../icons.js?v=1.1.0-17';
-import { t, resultMessage } from '../i18n.js?v=1.1.0-17';
+import { esc, trafficHtml, expiryHtml, statusBadges, updatedLabel } from '../utils.js?v=2.0.0';
+import { runJob, runVpn } from '../actions.js?v=2.0.0';
+import { icon } from '../icons.js?v=2.0.0';
+import { t, resultMessage } from '../i18n.js?v=2.0.0';
 
 function statusCard(state) {
 	const running = !!(state.hp && state.hp.running);
