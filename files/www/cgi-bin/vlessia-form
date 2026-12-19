@@ -105,7 +105,9 @@ function page(title, body) {
 		+ 'dialog.modal::backdrop{background:rgba(0,0,0,.45)}.modal-body{padding:20px 22px}.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}'
 		+ '@media(prefers-color-scheme:dark){body{background:#111418;color:#e8eaed}.card{background:#1b2027;box-shadow:none}code{background:#2b3440}.note{color:#a9b1bd}a{color:#8ab4f8}.btn.secondary{background:#2b3440;color:#e8eaed}input{background:#111418;color:#e8eaed}td,th{border-color:#30363d}.chip{background:#14532d;color:#bbf7d0}.subbox{border-color:#30363d}.stat{background:#111418;border-color:#30363d}.stat-label,.stat-sub{color:#a9b1bd}.badge.on{background:#14532d;color:#bbf7d0}.badge.off{background:#450a0a;color:#fecaca}.badge.warn{background:#78350f;color:#fde68a}.sub-item{border-color:#30363d}.sub-empty{color:#a9b1bd}.ping-result{color:#a9b1bd}.ping-result.ok{color:#bbf7d0}.ping-result.warn{color:#fde68a}.ping-result.error{color:#fecaca}.traffic-bar{background:#30363d}.traffic-bar.unlimited{background:repeating-linear-gradient(45deg,#30363d,#30363d 6px,#1b2027 6px,#1b2027 12px)}.traffic-text{color:#a9b1bd}.server-group{background:#1b2027;border-color:#30363d}.server-group-head{background:#111418}.server-group-head::before{color:#a9b1bd}.server-group-count{color:#a9b1bd}.server-row{border-color:#30363d}.busy-box{background:#1b2027;color:#e8eaed}.spinner{border-color:#30363d;border-top-color:#60a5fa}.result.ok{background:#052e16;border-color:#166534;color:#bbf7d0}.result.warn{background:#451a03;border-color:#92400e;color:#fde68a}.result.error{background:#450a0a;border-color:#991b1b;color:#fecaca}dialog.modal{background:#1b2027;color:#e8eaed}}'
 		+ '@media(prefers-color-scheme:dark){select,textarea{background:#111418;color:#e8eaed}}'
+		+ '@media(prefers-color-scheme:dark){.job-log{background:#111418}}'
 		+ '@media(prefers-color-scheme:dark){.more-menu-body{background:#1b2027;border-color:#30363d}.more-menu-label{color:#a9b1bd}}'
+		+ '.job-log{white-space:pre-wrap;max-height:320px;overflow:auto;font-size:.78rem;background:#f1f5f9;padding:10px;border-radius:8px;margin:10px 0}'
 		+ '</style></head><body><header class="brand-header"><div class="brand-mark" aria-hidden="true">V</div>'
 		+ '<div class="brand-copy"><h1 class="brand-title">Vlessia</h1>'
 		+ '<div class="brand-subtitle">' + esc(replace(title, /^Vlessia — /, '')) + '</div></div></header>' + body
@@ -240,6 +242,100 @@ function page(title, body) {
       }).finally(function() {
         checkCurrentBtn.disabled = false;
       });
+    });
+  }
+
+  var updateDialog = document.getElementById('updateDialog');
+  if (updateDialog) {
+    var updateTitle = document.getElementById('updateTitle');
+    var updateDesc = document.getElementById('updateDesc');
+    var updateProgress = document.getElementById('updateProgress');
+    var updateState = document.getElementById('updateState');
+    var updateLog = document.getElementById('updateLog');
+    var updateCloseBtn = document.getElementById('updateCloseBtn');
+    var updateFinished = false;
+
+    function updateLabel(state) {
+      if (state === '' || state === 'running') return 'Выполняется…';
+      if (state === 'done') return 'Готово.';
+      if (state === 'error no-space') return 'Отменено: недостаточно свободного места.';
+      if (state.indexOf('error apk-update') === 0) return 'Ошибка обновления списка пакетов.';
+      if (state.indexOf('error apk-upgrade') === 0) return 'Ошибка установки пакетов.';
+      if (state.indexOf('error') === 0) return 'Ошибка.';
+      return state;
+    }
+
+    function pollUpdate(kind) {
+      fetch('/cgi-bin/vlessia-form', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'action=jobstatus&kind=' + encodeURIComponent(kind) + '&format=json'
+      }).then(function (r) { return r.text(); }).then(function (t) {
+        var j = null;
+        try { j = JSON.parse(t); } catch (e) {}
+        if (!j || !j.ok) { setTimeout(function () { pollUpdate(kind); }, 3000); return; }
+        var state = j.state || '';
+        updateState.textContent = updateLabel(state);
+        if (j.log) {
+          updateLog.hidden = false;
+          updateLog.textContent = j.log;
+        }
+        if (state === '' || state === 'running') {
+          setTimeout(function () { pollUpdate(kind); }, 1500);
+        } else {
+          updateProgress.hidden = true;
+          updateFinished = (state === 'done');
+          updateCloseBtn.textContent = updateFinished ? 'Закрыть и обновить' : 'Закрыть';
+        }
+      }).catch(function () { setTimeout(function () { pollUpdate(kind); }, 3000); });
+    }
+
+    function startUpdateJob(kind) {
+      if (!updateDialog) return;
+      updateFinished = false;
+      updateTitle.textContent = (kind === 'vpn') ? 'Обновление серверов' : 'Обновление пакетов';
+      updateDesc.textContent = (kind === 'vpn')
+        ? 'Обновляются все VPN-подписки и серверы.'
+        : 'Обновляются пакеты OpenWrt. Загрузки идут в RAM, перед установкой проверяется свободное место.';
+      updateProgress.hidden = false;
+      updateLog.hidden = true;
+      updateLog.textContent = '';
+      updateState.textContent = 'Запуск…';
+      updateCloseBtn.textContent = 'Скрыть';
+      if (!updateDialog.open) updateDialog.showModal();
+      fetch('/cgi-bin/vlessia-form', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'action=' + (kind === 'vpn' ? 'updatevpn' : 'updatepackages') + '&format=json'
+      }).then(function (r) { return r.text(); }).then(function (t) {
+        var j = null;
+        try { j = JSON.parse(t); } catch (e) {}
+        if (!j || !j.ok) {
+          updateProgress.hidden = true;
+          updateState.textContent = (j && j.text) ? j.text : 'Не удалось запустить обновление.';
+          updateCloseBtn.textContent = 'Закрыть';
+          return;
+        }
+        updateState.textContent = 'Выполняется…';
+        pollUpdate(kind);
+      }).catch(function () {
+        updateProgress.hidden = true;
+        updateState.textContent = 'Ошибка связи с панелью.';
+        updateCloseBtn.textContent = 'Закрыть';
+      });
+    }
+
+    updateCloseBtn.addEventListener('click', function () { updateDialog.close(); });
+    updateDialog.addEventListener('close', function () {
+      if (updateFinished) window.location.reload();
+    });
+    var updateVpnBtn = document.getElementById('updateVpnBtn');
+    if (updateVpnBtn) updateVpnBtn.addEventListener('click', function () { startUpdateJob('vpn'); });
+    var updatePackagesBtn = document.getElementById('updatePackagesBtn');
+    if (updatePackagesBtn) updatePackagesBtn.addEventListener('click', function () {
+      if (confirm('Обновить пакеты OpenWrt? Это может занять несколько минут.')) startUpdateJob('packages');
     });
   }
   window.addEventListener('pageshow', function() {
@@ -964,7 +1060,7 @@ function finish(msg, mtype, title) {
 		top_actions += '<span class="ping-result" id="currentCheckResult"></span>';
 	}
 	top_actions += '<div class="more-menu-label">Обновления</div>';
-	top_actions += '<button class="btn secondary" name="action" value="updatepackages" onclick="return confirm(&quot;Обновить пакеты OpenWrt? Это может занять несколько минут.&quot;)">Обновить пакеты</button>';
+	top_actions += '<button class="btn secondary" type="button" id="updatePackagesBtn">Обновить пакеты</button>';
 	top_actions += '<div class="more-menu-label">Сессия</div>';
 	top_actions += '<button class="btn secondary" name="action" value="logout">Выйти</button>';
 	top_actions += '</form></div></details></div>';
@@ -979,10 +1075,17 @@ function finish(msg, mtype, title) {
 		+ '</div></div>';
 
 	let out = top_actions + result_html + status;
+	out += '<dialog id="updateDialog" class="modal"><div class="modal-body">'
+		+ '<h2 id="updateTitle">Обновление</h2>'
+		+ '<p class="note" id="updateDesc"></p>'
+		+ '<div id="updateProgress" style="display:flex;justify-content:center;padding:12px 0"><div class="spinner"></div></div>'
+		+ '<p id="updateState" aria-live="polite">Запуск…</p>'
+		+ '<pre id="updateLog" class="job-log" hidden></pre>'
+		+ '<div class="modal-actions"><button class="btn secondary" type="button" id="updateCloseBtn">Скрыть</button></div>'
+		+ '</div></dialog>';
 
 	out += '<div class="card"><div class="section-head"><h2>Подписки</h2><div class="sub-actions">'
-		+ '<form method="post" action="/cgi-bin/vlessia-form" style="margin:0">'
-		+ '<button class="btn secondary" name="action" value="updatevpn">Обновить все сервера</button></form>'
+		+ '<button class="btn secondary" type="button" id="updateVpnBtn">Обновить все сервера</button>'
 		+ "<button class=\"btn\" type=\"button\" onclick=\"document.getElementById('addSubDialog').showModal()\">Добавить подписку</button>"
 		+ '</div></div>';
 	if (length(subs) == 0) {
@@ -1529,8 +1632,13 @@ if (match(action, /^priority:/)) {
 
 if (action == 'updatevpn' || action == 'updatepackages') {
 	let kind = (action == 'updatevpn') ? 'vpn' : 'packages';
-	if (start_update_job(kind) == 'busy')
+	if (start_update_job(kind) == 'busy') {
+		if (form.format == 'json')
+			respond_json({ ok: false, busy: true, text: 'Другое обновление уже выполняется. Дождитесь его завершения.' });
 		finish('Другое обновление уже выполняется. Дождитесь его завершения.', 'warn');
+	}
+	if (form.format == 'json')
+		respond_json({ ok: true, kind: kind });
 	respond_update_job(kind);
 }
 
