@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=vlessia
-PKG_VERSION:=2.0.1
+PKG_VERSION:=1.2.0
 PKG_RELEASE:=1
 PKGARCH:=all
 PKG_LICENSE:=MIT
