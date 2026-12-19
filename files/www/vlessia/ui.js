@@ -1,4 +1,4 @@
-import { t } from './i18n.js?v=1.1.0-9';
+import { t } from './i18n.js?v=1.1.0-10';
 
 let toastTimer = null;
 let activeProgress = null;

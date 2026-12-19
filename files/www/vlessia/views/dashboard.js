@@ -1,7 +1,7 @@
-import { esc, trafficHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-9';
-import { runJob, runVpn } from '../actions.js?v=1.1.0-9';
-import { icon, flag } from '../icons.js?v=1.1.0-9';
-import { t, modeInfo, resultMessage } from '../i18n.js?v=1.1.0-9';
+import { esc, trafficHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-10';
+import { runJob, runVpn } from '../actions.js?v=1.1.0-10';
+import { icon, flag } from '../icons.js?v=1.1.0-10';
+import { t, modeInfo, resultMessage } from '../i18n.js?v=1.1.0-10';
 
 function modeTitle(state) {
 	return modeInfo(state.mode && state.mode.id, 'title') || (state.mode && state.mode.title) || '—';
