@@ -956,7 +956,6 @@ function finish(msg, mtype, title) {
 		top_actions += '<span class="ping-result" id="currentCheckResult"></span>';
 	}
 	top_actions += '<div class="more-menu-label">Обновления</div>';
-	top_actions += '<button class="btn secondary" name="action" value="updatevpn">Обновить серверы</button>';
 	top_actions += '<button class="btn secondary" name="action" value="updatepackages" onclick="return confirm(&quot;Обновить пакеты OpenWrt? Это может занять несколько минут.&quot;)">Обновить пакеты</button>';
 	top_actions += '<div class="more-menu-label">Сессия</div>';
 	top_actions += '<button class="btn secondary" name="action" value="logout">Выйти</button>';
@@ -973,8 +972,11 @@ function finish(msg, mtype, title) {
 
 	let out = top_actions + result_html + status;
 
-	out += '<div class="card"><div class="section-head"><h2>Подписки</h2>'
-		+ "<button class=\"btn\" type=\"button\" onclick=\"document.getElementById('addSubDialog').showModal()\">Добавить подписку</button></div>";
+	out += '<div class="card"><div class="section-head"><h2>Подписки</h2><div class="sub-actions">'
+		+ '<form method="post" action="/cgi-bin/vlessia-form" style="margin:0">'
+		+ '<button class="btn secondary" name="action" value="updatevpn">Обновить все серверы</button></form>'
+		+ "<button class=\"btn\" type=\"button\" onclick=\"document.getElementById('addSubDialog').showModal()\">Добавить подписку</button>"
+		+ '</div></div>';
 	if (length(subs) == 0) {
 		out += '<p class="sub-empty">Подписок пока нет. Добавьте первую — она появится здесь.</p>';
 	}
