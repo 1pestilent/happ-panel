@@ -73,6 +73,17 @@ function page(title, body) {
 		+ '.sub-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}'
 		+ '.sub-actions{display:flex;gap:8px;flex-wrap:wrap}.sub-actions .btn{margin:0}'
 		+ '.sub-empty{color:#64748b;margin:10px 0}.badge.warn{background:#fef3c7;color:#92400e}'
+		+ '.top-actions{display:flex;justify-content:flex-end;align-items:flex-start;gap:8px;flex-wrap:wrap;position:relative}'
+		+ '.top-actions form{margin:0}'
+		+ '.more-menu{position:relative}'
+		+ '.more-menu-toggle{list-style:none;margin:0;display:inline-block}'
+		+ '.more-menu-toggle::-webkit-details-marker{display:none}'
+		+ '.more-menu-toggle::after{content:" ▾";font-size:.8em}'
+		+ '.more-menu[open] .more-menu-toggle::after{content:" ▴"}'
+		+ '.more-menu-body{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:245px;max-width:calc(100vw - 32px);background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px;box-shadow:0 12px 35px rgba(0,0,0,.16)}'
+		+ '.more-menu-form{display:flex;flex-direction:column;gap:6px}'
+		+ '.more-menu-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#64748b;margin:6px 4px 2px}'
+		+ '.more-menu-body .btn{display:block;width:100%;box-sizing:border-box;text-align:left;margin:0}'
 		+ '.ping-result{display:inline-block;margin-left:8px;font-size:.9rem;font-weight:600;min-width:80px;color:#64748b}'
 		+ '.ping-result.ok{color:#166534}.ping-result.warn{color:#92400e}.ping-result.error{color:#991b1b}'
 		+ '.server-group{border:1px solid #e5e7eb;border-radius:12px;margin:10px 0;overflow:hidden;background:#fff}'
@@ -88,6 +99,7 @@ function page(title, body) {
 		+ 'dialog.modal::backdrop{background:rgba(0,0,0,.45)}.modal-body{padding:20px 22px}.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}'
 		+ '@media(prefers-color-scheme:dark){body{background:#111418;color:#e8eaed}.card{background:#1b2027;box-shadow:none}code{background:#2b3440}.note{color:#a9b1bd}a{color:#8ab4f8}.btn.secondary{background:#2b3440;color:#e8eaed}input{background:#111418;color:#e8eaed}td,th{border-color:#30363d}.chip{background:#14532d;color:#bbf7d0}.subbox{border-color:#30363d}.stat{background:#111418;border-color:#30363d}.stat-label,.stat-sub{color:#a9b1bd}.badge.on{background:#14532d;color:#bbf7d0}.badge.off{background:#450a0a;color:#fecaca}.badge.warn{background:#78350f;color:#fde68a}.sub-item{border-color:#30363d}.sub-empty{color:#a9b1bd}.ping-result{color:#a9b1bd}.ping-result.ok{color:#bbf7d0}.ping-result.warn{color:#fde68a}.ping-result.error{color:#fecaca}.traffic-bar{background:#30363d}.traffic-bar.unlimited{background:repeating-linear-gradient(45deg,#30363d,#30363d 6px,#1b2027 6px,#1b2027 12px)}.traffic-text{color:#a9b1bd}.server-group{background:#1b2027;border-color:#30363d}.server-group-head{background:#111418}.server-group-head::before{color:#a9b1bd}.server-group-count{color:#a9b1bd}.server-row{border-color:#30363d}.busy-box{background:#1b2027;color:#e8eaed}.spinner{border-color:#30363d;border-top-color:#60a5fa}.result.ok{background:#052e16;border-color:#166534;color:#bbf7d0}.result.warn{background:#451a03;border-color:#92400e;color:#fde68a}.result.error{background:#450a0a;border-color:#991b1b;color:#fecaca}dialog.modal{background:#1b2027;color:#e8eaed}}'
 		+ '@media(prefers-color-scheme:dark){select,textarea{background:#111418;color:#e8eaed}}'
+		+ '@media(prefers-color-scheme:dark){.more-menu-body{background:#1b2027;border-color:#30363d}.more-menu-label{color:#a9b1bd}}'
 		+ '</style></head><body><h1>' + esc(title) + '</h1>' + body
 		+ '<div id="busyOverlay" class="busy-overlay" hidden role="status" aria-live="polite"><div class="busy-box"><div class="spinner"></div><div id="busyText">Выполняется…</div></div></div>'
 		+ `
@@ -919,11 +931,21 @@ function finish(msg, mtype, title) {
 			+ '<button class="result-close" type="button" aria-label="Закрыть">×</button></div>';
 	}
 
-	let top_actions = '<form method="post" action="/cgi-bin/vlessia-form" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">';
+	let routing_mode = trim(run('uci -q get homeproxy.config.routing_mode 2>/dev/null'));
+	let mode_title = routing_mode_title(routing_mode);
+
+	let top_actions = '<div class="top-actions">';
+	top_actions += '<form method="post" action="/cgi-bin/vlessia-form">';
 	if (hp.running)
 		top_actions += '<button class="btn danger" name="action" value="vpn_off">Отключить VPN</button>';
 	else
 		top_actions += '<button class="btn" name="action" value="vpn_on">Включить VPN</button>';
+	top_actions += '</form>';
+	top_actions += '<details class="more-menu"><summary class="btn secondary more-menu-toggle">Ещё</summary><div class="more-menu-body"><form class="more-menu-form" method="post" action="/cgi-bin/vlessia-form">';
+	top_actions += '<div class="more-menu-label">Настройки</div>';
+	top_actions += '<button class="btn secondary" name="action" value="country">Страна: ' + esc(mode_title) + '</button>';
+	top_actions += '<button class="btn secondary" name="action" value="routing">Маршрутизация</button>';
+	top_actions += '<div class="more-menu-label">Система</div>';
 	if (hp.enabled)
 		top_actions += '<button class="btn secondary" name="action" value="autostart_off">Отключить автозапуск</button>';
 	else
@@ -933,17 +955,12 @@ function finish(msg, mtype, title) {
 		top_actions += '<button class="btn secondary" type="button" id="checkCurrentBtn">Проверить YouTube</button>';
 		top_actions += '<span class="ping-result" id="currentCheckResult"></span>';
 	}
-	top_actions += '<button class="btn secondary" name="action" value="country">Страна</button>';
-	top_actions += '<button class="btn secondary" name="action" value="routing">Маршрутизация</button>';
-  top_actions += '<button class="btn secondary" name="action" value="logout">Выйти</button></form>';
-
-	let update_actions = '<form method="post" action="/cgi-bin/vlessia-form" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:8px">'
-		+ '<button class="btn secondary" name="action" value="updatevpn">Обновить серверы</button>'
-		+ '<button class="btn secondary" name="action" value="updatepackages" onclick="return confirm(&quot;Обновить пакеты OpenWrt? Это может занять несколько минут.&quot;)">Обновить пакеты</button>'
-		+ '</form>';
-
-	let routing_mode = trim(run('uci -q get homeproxy.config.routing_mode 2>/dev/null'));
-	let mode_title = routing_mode_title(routing_mode);
+	top_actions += '<div class="more-menu-label">Обновления</div>';
+	top_actions += '<button class="btn secondary" name="action" value="updatevpn">Обновить серверы</button>';
+	top_actions += '<button class="btn secondary" name="action" value="updatepackages" onclick="return confirm(&quot;Обновить пакеты OpenWrt? Это может занять несколько минут.&quot;)">Обновить пакеты</button>';
+	top_actions += '<div class="more-menu-label">Сессия</div>';
+	top_actions += '<button class="btn secondary" name="action" value="logout">Выйти</button>';
+	top_actions += '</form></div></details></div>';
 
 	let status = '<div class="card"><div class="status-grid">'
 		+ '<div class="stat"><div class="stat-label">VPN</div><div class="stat-value">' + (hp.running ? '<span class="badge on">Включён</span>' : '<span class="badge off">Выключен</span>') + '</div></div>'
@@ -954,7 +971,7 @@ function finish(msg, mtype, title) {
 		+ '<div class="stat"><div class="stat-label">Автозапуск</div><div class="stat-value">' + (hp.enabled ? '<span class="badge on">Включён</span>' : '<span class="badge off">Выключен</span>') + '</div></div>'
 		+ '</div></div>';
 
-	let out = top_actions + update_actions + result_html + status;
+	let out = top_actions + result_html + status;
 
 	out += '<div class="card"><div class="section-head"><h2>Подписки</h2>'
 		+ "<button class=\"btn\" type=\"button\" onclick=\"document.getElementById('addSubDialog').showModal()\">Добавить подписку</button></div>";
