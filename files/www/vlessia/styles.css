@@ -265,3 +265,17 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:
   .switch.on{background:#3b82f6}
   .settings-card input[type=time]{background:#111418;color:#e8eaed;border-color:#3a4350}
 }
+
+
+.setting-days{flex-direction:column;align-items:stretch;gap:8px}
+.day-picker{display:flex;flex-wrap:wrap;gap:6px}
+.day-chip{min-width:40px;padding:7px 9px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#475569;font-family:inherit;font-size:.8rem;font-weight:700;line-height:1;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.day-chip:hover{border-color:#93c5fd;color:#1d4ed8}
+.day-chip.active{background:#2563eb;border-color:#2563eb;color:#fff}
+.day-chip:disabled{opacity:.45;cursor:default}
+.day-chip:focus-visible{outline:3px solid rgba(37,99,235,.3);outline-offset:2px}
+@media(prefers-color-scheme:dark){
+  .day-chip{background:#111418;border-color:#3a4350;color:#cbd5e1}
+  .day-chip:hover{border-color:#60a5fa;color:#bfdbfe}
+  .day-chip.active{background:#3b82f6;border-color:#3b82f6;color:#fff}
+}

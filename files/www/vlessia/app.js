@@ -1,10 +1,10 @@
-import { api } from './api.js?v=1.1.0-8';
-import { toast, openProgress } from './ui.js?v=1.1.0-8';
-import { renderHeader } from './header.js?v=1.1.0-8';
-import { t, getLang } from './i18n.js?v=1.1.0-8';
-import * as dashboard from './views/dashboard.js?v=1.1.0-8';
-import * as routing from './views/routing.js?v=1.1.0-8';
-import * as settings from './views/settings.js?v=1.1.0-8';
+import { api } from './api.js?v=1.1.0-9';
+import { toast, openProgress } from './ui.js?v=1.1.0-9';
+import { renderHeader } from './header.js?v=1.1.0-9';
+import { t, getLang } from './i18n.js?v=1.1.0-9';
+import * as dashboard from './views/dashboard.js?v=1.1.0-9';
+import * as routing from './views/routing.js?v=1.1.0-9';
+import * as settings from './views/settings.js?v=1.1.0-9';
 
 const appEl = document.getElementById('app');
 

@@ -733,13 +733,19 @@ function reboot_schedule_info() {
 		raw = '0 4 * * *';
 	let enabled = !(raw == 'off' || raw == '0' || raw == 'false' || raw == 'no');
 	let time = '04:00';
-	let m = match(raw, /^(\d{1,2})\s+(\d{1,2})\s+\*\s+\*\s+\*$/);
+	let days = [0, 1, 2, 3, 4, 5, 6];
+	let m = match(raw, /^(\d{1,2})\s+(\d{1,2})\s+\*\s+\*\s+(\*|[0-6](,[0-6])*)$/);
 	if (m) {
 		let minute = int(m[1]), hour = int(m[2]);
 		if (hour >= 0 && hour < 24 && minute >= 0 && minute < 60)
 			time = (hour < 10 ? '0' : '') + hour + ':' + (minute < 10 ? '0' : '') + minute;
+		if (m[3] != '*') {
+			days = [];
+			for (let d in split(m[3], ','))
+				push(days, int(d));
+		}
 	}
-	return { enabled: enabled, time: time, cron: raw };
+	return { enabled: enabled, time: time, days: days, cron: raw };
 }
 
 function wait_hp_running(secs) {
@@ -1851,7 +1857,24 @@ if (action == 'set_reboot_schedule') {
 		if (!m)
 			finish('Укажите время перезагрузки в формате ЧЧ:ММ.', 'error');
 		let hour = int(m[1]), minute = int(m[2]);
-		schedule = minute + ' ' + hour + ' * * *';
+		let days = [];
+		let seen = {};
+		for (let d in split(form.days || '', ',')) {
+			let day = trim(d);
+			if (match(day, /^[0-6]$/) && !(day in seen)) {
+				seen[day] = true;
+				push(days, int(day));
+			}
+		}
+		if (!length(days))
+			finish('Выберите хотя бы один день перезагрузки.', 'error');
+		let daySpec = '*';
+		if (length(days) < 7) {
+			daySpec = '';
+			for (let i = 0; i < length(days); i++)
+				daySpec += (i ? ',' : '') + days[i];
+		}
+		schedule = minute + ' ' + hour + ' * * ' + daySpec;
 		time = (hour < 10 ? '0' : '') + hour + ':' + (minute < 10 ? '0' : '') + minute;
 	}
 	run('uci -q set vlessia.main.schedule_reboot=' + sh_quote(schedule) + ' 2>&1');
@@ -1860,7 +1883,7 @@ if (action == 'set_reboot_schedule') {
 		finish('Не удалось сохранить расписание перезагрузки.', 'error');
 	run('/root/vlessia-apply.sh >/dev/null 2>&1');
 	if (enabled)
-		finish('Перезагрузка по расписанию включена: ежедневно в ' + time + '.', 'ok');
+		finish('Расписание перезагрузки сохранено: ' + time + '.', 'ok');
 	finish('Перезагрузка по расписанию отключена.', 'ok');
 	exit(0);
 }
