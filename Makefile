@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=vlessia
-PKG_VERSION:=1.3.0
+PKG_VERSION:=1.4.0
 PKG_RELEASE:=1
 PKGARCH:=all
 PKG_LICENSE:=MIT
@@ -46,6 +46,10 @@ define Package/vlessia/install
 	$(INSTALL_DATA) ./files/usr/share/vlessia/re-homeproxy/* $(1)/usr/share/vlessia/re-homeproxy/
 	$(INSTALL_DIR) $(1)/usr/share/vlessia/resources
 	$(INSTALL_DATA) ./files/usr/share/vlessia/resources/* $(1)/usr/share/vlessia/resources/
+	$(INSTALL_DIR) $(1)/usr/share/luci/menu.d
+	$(INSTALL_DATA) ./files/usr/share/luci/menu.d/luci-app-vlessia.json $(1)/usr/share/luci/menu.d/
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/vlessia
+	$(INSTALL_DATA) ./files/www/luci-static/resources/view/vlessia/overview.js $(1)/www/luci-static/resources/view/vlessia/
 endef
 
 define Package/vlessia/postinst

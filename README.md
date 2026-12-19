@@ -84,6 +84,8 @@ uci show vlessia
 | `patch_test_outnodes` | `1` | Добавлять тестовые outbound-узлы для проверки серверов из панели. |
 | `patch_ru_local_rules` | `1` | Использовать локальные `.srs` для RU-правил вместо загрузки с GitHub. |
 | `patch_large_subscriptions` | `1` | Увеличить лимит ответа генератора конфигурации до 4 МиБ для больших подписок. |
+| `hide_happ_menu` | `1` | Скрыть пункт HAPP Subscriptions из меню LuCI. |
+| `hide_homeproxy_menu` | `1` | Скрыть пункт Re:HomeProxy из меню LuCI. |
 
 Изменения применяются командой:
 
@@ -93,6 +95,20 @@ uci commit vlessia
 ```
 
 Скрипт создания/восстановления резервной копии и лог применения: `/tmp/vlessia-apply.log`.
+
+### LuCI
+
+Пакет добавляет пункт **Services → Vlessia** (LuCI-view, который открывает `/cgi-bin/vlessia-form`). Пункты HAPP Subscriptions и Re:HomeProxy по умолчанию скрыты: их menu-файлы переносятся в `/usr/share/luci/menu.d/.vlessia-hidden/`, сами пакеты и их страницы остаются установленными.
+
+Чтобы вернуть пункт меню, установите соответствующую опцию в `0` и примените конфиг:
+
+```sh
+uci set vlessia.main.hide_rehomeproxy_menu='0'
+uci commit vlessia
+/root/vlessia-apply.sh
+```
+
+При скрытии Re:HomeProxy его страницы (Core & Tools, DNS, сервер, диагностика) также пропадают из меню; Vlessia не заменяет эти настройки.
 
 ### Корневая страница
 

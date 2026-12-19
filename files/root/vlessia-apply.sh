@@ -46,6 +46,26 @@ SCHED_REBOOT=$(opt schedule_reboot '0 4 * * *')
 PATCH_TEST=$(opt patch_test_outnodes 1)
 PATCH_RU=$(opt patch_ru_local_rules 1)
 PATCH_LARGE=$(opt patch_large_subscriptions 1)
+HIDE_HAPP_MENU=$(opt hide_happ_menu 1)
+HIDE_HOMEPROXY_MENU=$(opt hide_homeproxy_menu 1)
+
+hide_menu_file() {
+    name="$1"
+    hide="$2"
+    src="/usr/share/luci/menu.d/$name"
+    dir="/usr/share/luci/menu.d/.vlessia-hidden"
+    dst="$dir/$name"
+    mkdir -p "$dir"
+    if is_on "$hide"; then
+        if [ -f "$src" ]; then
+            mv -f "$src" "$dst"
+            log "menu hidden: $name"
+        fi
+    elif [ -f "$dst" ] && [ ! -f "$src" ]; then
+        mv "$dst" "$src"
+        log "menu restored: $name"
+    fi
+}
 
 # Root page
 if is_on "$ROOT_PAGE" && [ -f /root/vlessia-index.html ]; then
@@ -197,6 +217,9 @@ if [ -f /etc/homeproxy/scripts/generate_client.uc ] && [ -f /usr/share/vlessia/r
 else
     log "Re:HomeProxy files not found; patches skipped"
 fi
+
+hide_menu_file luci-app-happ-proxy.json "$HIDE_HAPP_MENU"
+hide_menu_file luci-app-re-homeproxy.json "$HIDE_HOMEPROXY_MENU"
 
 if [ "$NEED_UHTTPD_RESTART" = "1" ]; then
     /etc/init.d/uhttpd restart >/dev/null 2>&1
