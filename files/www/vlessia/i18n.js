@@ -131,7 +131,7 @@ const modes = {
 	ru: {
 		proxy_banned_ru: {
 			title: 'Россия',
-			policy: 'Россия: список блокировок — через VPN, остальное напрямую',
+			policy: 'Россия: напрямую, остальное через VPN',
 			desc: 'Россия: обычный трафик идёт напрямую, российские списки блокировок — через VPN.'
 		},
 		bypass_cn: {
@@ -153,7 +153,7 @@ const modes = {
 	en: {
 		proxy_banned_ru: {
 			title: 'Russia',
-			policy: 'Russia: blocklist via VPN, rest direct',
+			policy: 'Russia: direct, everything else via VPN',
 			desc: 'Russia: regular traffic goes direct; Russian blocklists go through VPN.'
 		},
 		bypass_cn: {
