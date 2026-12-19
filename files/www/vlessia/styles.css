@@ -151,3 +151,5 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:
 @media(max-width:520px){
   .header-menu .more-menu-body{min-width:270px;max-width:calc(100vw - 32px)}
 }
+
+.server-actions .ping-result{margin:0;min-width:72px}
