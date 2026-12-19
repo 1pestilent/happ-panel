@@ -61,6 +61,18 @@ function page(title, body) {
 		+ '.result-close{flex:none;background:none;border:none;color:inherit;font-size:1.35rem;line-height:1;cursor:pointer;opacity:.65;padding:0 2px}.result-close:hover{opacity:1}'
 		+ '.subbox{border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin:10px 0}'
 		+ '.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}'
+		+ '.status-card{padding:0;overflow:hidden}'
+		+ '.status-hero{display:flex;align-items:center;gap:14px;padding:20px 22px;background:linear-gradient(135deg,#ecfdf5,#fff);border-bottom:1px solid #e5e7eb}'
+		+ '.status-hero.off{background:linear-gradient(135deg,#fef2f2,#fff)}'
+		+ '.status-dot{width:14px;height:14px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 5px rgba(34,197,94,.15);flex:none}'
+		+ '.status-hero.off .status-dot{background:#ef4444;box-shadow:0 0 0 5px rgba(239,68,68,.13)}'
+		+ '.status-copy{min-width:0}'
+		+ '.status-eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#64748b}'
+		+ '.status-title{font-size:1.65rem;line-height:1.1;font-weight:800;margin:3px 0 4px;color:#166534}'
+		+ '.status-hero.off .status-title{color:#991b1b}'
+		+ '.status-sub{font-size:.9rem;color:#64748b;font-weight:500;word-break:break-word}'
+		+ '.status-grid-inner{padding:14px 20px 18px}'
+		+ '@media(max-width:520px){.status-hero{padding:16px}.status-grid-inner{padding:10px 14px 14px}}'
 		+ '.stat{padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e5e7eb}'
 		+ '.stat-label{font-size:.78rem;color:#64748b;text-transform:uppercase;letter-spacing:.04em;font-weight:700}'
 		+ '.stat-value{font-size:1.2rem;font-weight:700;margin:4px 0;word-break:break-word}'
@@ -106,6 +118,7 @@ function page(title, body) {
 		+ '@media(prefers-color-scheme:dark){body{background:#111418;color:#e8eaed}.card{background:#1b2027;box-shadow:none}code{background:#2b3440}.note{color:#a9b1bd}a{color:#8ab4f8}.btn.secondary{background:#2b3440;color:#e8eaed}input{background:#111418;color:#e8eaed}td,th{border-color:#30363d}.chip{background:#14532d;color:#bbf7d0}.subbox{border-color:#30363d}.stat{background:#111418;border-color:#30363d}.stat-label,.stat-sub{color:#a9b1bd}.badge.on{background:#14532d;color:#bbf7d0}.badge.off{background:#450a0a;color:#fecaca}.badge.warn{background:#78350f;color:#fde68a}.sub-item{border-color:#30363d}.sub-empty{color:#a9b1bd}.ping-result{color:#a9b1bd}.ping-result.ok{color:#bbf7d0}.ping-result.warn{color:#fde68a}.ping-result.error{color:#fecaca}.traffic-bar{background:#30363d}.traffic-bar.unlimited{background:repeating-linear-gradient(45deg,#30363d,#30363d 6px,#1b2027 6px,#1b2027 12px)}.traffic-text{color:#a9b1bd}.server-group{background:#1b2027;border-color:#30363d}.server-group-head{background:#111418}.server-group-head::before{color:#a9b1bd}.server-group-count{color:#a9b1bd}.server-row{border-color:#30363d}.busy-box{background:#1b2027;color:#e8eaed}.spinner{border-color:#30363d;border-top-color:#60a5fa}.result.ok{background:#052e16;border-color:#166534;color:#bbf7d0}.result.warn{background:#451a03;border-color:#92400e;color:#fde68a}.result.error{background:#450a0a;border-color:#991b1b;color:#fecaca}dialog.modal{background:#1b2027;color:#e8eaed}}'
 		+ '@media(prefers-color-scheme:dark){select,textarea{background:#111418;color:#e8eaed}}'
 		+ '@media(prefers-color-scheme:dark){.job-log{background:#111418}}'
+		+ '@media(prefers-color-scheme:dark){.status-hero{background:linear-gradient(135deg,#052e16,#1b2027);border-color:#30363d}.status-hero.off{background:linear-gradient(135deg,#450a0a,#1b2027)}.status-eyebrow,.status-sub{color:#a9b1bd}.status-title{color:#bbf7d0}.status-hero.off .status-title{color:#fecaca}}'
 		+ '@media(prefers-color-scheme:dark){.more-menu-body{background:#1b2027;border-color:#30363d}.more-menu-label{color:#a9b1bd}}'
 		+ '.job-log{white-space:pre-wrap;max-height:320px;overflow:auto;font-size:.78rem;background:#f1f5f9;padding:10px;border-radius:8px;margin:10px 0}'
 		+ '</style></head><body><header class="brand-header"><div class="brand-mark" aria-hidden="true">V</div>'
@@ -1101,15 +1114,18 @@ function finish(msg, mtype, title) {
 	top_actions += '<button class="btn secondary" name="action" value="logout">Выйти</button>';
 	top_actions += '</form></div></details></div>';
 
-	let status = '<div class="card"><div class="status-grid">'
-		+ '<div class="stat"><div class="stat-label">VPN</div><div class="stat-value">' + (hp.running ? '<span class="badge on">Включён</span>' : '<span class="badge off">Выключен</span>') + '</div></div>'
-		+ '<div class="stat"><div class="stat-label">Текущий сервер</div><div class="stat-value">' + (hp.running ? esc(node_label(nodes, main)) : '—') + '</div></div>'
+	let vpn_sub = hp.running ? esc(node_label(nodes, main)) : 'Подключение выключено';
+	let status = '<div class="card status-card"><div class="status-hero ' + (hp.running ? 'on' : 'off') + '">'
+		+ '<div class="status-dot"></div>'
+		+ '<div class="status-copy"><div class="status-eyebrow">VPN</div>'
+		+ '<div class="status-title">' + (hp.running ? 'Включён' : 'Выключен') + '</div>'
+		+ '<div class="status-sub">' + vpn_sub + '</div></div></div>'
+		+ '<div class="status-grid status-grid-inner">'
 		+ '<div class="stat"><div class="stat-label">Серверов</div><div class="stat-value">' + length(nodes) + '</div></div>'
-		+ '<div class="stat"><div class="stat-label">Подписки</div><div class="stat-value">' + length(subs) + '</div></div>'
+		+ '<div class="stat"><div class="stat-label">Подписок</div><div class="stat-value">' + length(subs) + '</div></div>'
 		+ '<div class="stat"><div class="stat-label">Режим</div><div class="stat-value">' + esc(mode_title) + '</div></div>'
 		+ '<div class="stat"><div class="stat-label">Автозапуск</div><div class="stat-value">' + (hp.enabled ? '<span class="badge on">Включён</span>' : '<span class="badge off">Выключен</span>') + '</div></div>'
 		+ '</div></div>';
-
 	let out = top_actions + result_html + status;
 	out += '<dialog id="updateDialog" class="modal"><div class="modal-body">'
 		+ '<h2 id="updateTitle">Обновление</h2>'
