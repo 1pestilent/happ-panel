@@ -110,7 +110,6 @@ function addSubscriptionsDialog() {
 		+ '<h2>Добавить подписку</h2>'
 		+ '<form id="addSubForm" autocomplete="off">'
 		+ '<label>Ссылка подписки<input type="text" name="url" required pattern="(happ|https)://.+" inputmode="url" placeholder="Вставьте ссылку подписки" autocapitalize="off" spellcheck="false" autocomplete="off"></label>'
-		+ '<p class="note">Вставьте зашифрованную ссылку подписки или обычную HTTPS-ссылку. Название подставится автоматически — из метаданных, которые сообщает провайдер (если их нет — из адреса провайдера).</p>'
 		+ '<div class="modal-actions"><button class="btn" type="submit">Добавить</button>'
 		+ '<button class="btn secondary" type="button" id="addSubCancel">Отмена</button></div>'
 		+ '</form></div></dialog>';
@@ -146,10 +145,13 @@ export function mount(root, ctx) {
 			progress.close();
 			return;
 		}
-		const message = res && (res.message || res.text);
-		progress.finish(message || (res && res.ok ? 'Готово.' : 'Ошибка.'), !!(res && res.ok));
-		if (res && res.ok)
-			progress.onClose = refreshView;
+		if (!res || !res.ok) {
+			ctx.toast('Не удалось обновить подписку.', 'error');
+			progress.finish('Ошибка.', false);
+			return;
+		}
+		progress.finish('Готово.', true);
+		progress.onClose = refreshView;
 	}
 
 	async function pingNode(button) {
@@ -207,9 +209,13 @@ export function mount(root, ctx) {
 				progress.close();
 				return;
 			}
-			progress.finish(res && res.message ? res.message : (res && res.ok ? 'Подписка добавлена.' : 'Не удалось добавить подписку.'), !!(res && res.ok));
-			if (res && res.ok)
-				progress.onClose = refreshView;
+			if (!res || !res.ok) {
+				ctx.toast('Не удалось добавить подписку.', 'error');
+				progress.finish('Ошибка.', false);
+				return;
+			}
+			progress.finish('Готово.', true);
+			progress.onClose = refreshView;
 		});
 	}
 

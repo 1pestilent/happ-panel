@@ -19,34 +19,34 @@ export function openProgress({ title, desc }) {
 		return { setText() {}, showLog() {}, finish() {}, close() {} };
 
 	const titleEl = document.getElementById('progressTitle');
-	const descEl = document.getElementById('progressDesc');
 	const spinner = document.getElementById('progressSpinner');
 	const stateEl = document.getElementById('progressState');
-	const logEl = document.getElementById('progressLog');
-	const closeBtn = document.getElementById('progressCloseBtn');
 
 	titleEl.textContent = title || '';
-	descEl.textContent = desc || '';
-	stateEl.textContent = 'Запуск…';
+	stateEl.textContent = 'Выполняется…';
 	spinner.hidden = false;
-	logEl.hidden = true;
-	logEl.textContent = '';
-	closeBtn.textContent = 'Скрыть';
+	let closeTimer = null;
 
 	const controller = {
 		onClose: null,
 		setText(text) { stateEl.textContent = text || ''; },
-		showLog(text) {
-			if (!text) return;
-			logEl.hidden = false;
-			logEl.textContent = text;
-		},
+		showLog() {},
 		finish(text, ok) {
 			spinner.hidden = true;
 			stateEl.textContent = text || (ok ? 'Готово.' : 'Ошибка.');
-			closeBtn.textContent = ok ? 'Закрыть и обновить' : 'Закрыть';
+			if (closeTimer)
+				clearTimeout(closeTimer);
+			closeTimer = setTimeout(() => {
+				if (dialog.open)
+					dialog.close();
+			}, 500);
 		},
-		close() { dialog.close(); }
+		close() {
+			if (closeTimer)
+				clearTimeout(closeTimer);
+			if (dialog.open)
+				dialog.close();
+		}
 	};
 
 	activeProgress = controller;
@@ -59,9 +59,6 @@ function bindProgress() {
 	const dialog = document.getElementById('progressDialog');
 	if (!dialog)
 		return;
-	const closeBtn = document.getElementById('progressCloseBtn');
-	if (closeBtn)
-		closeBtn.addEventListener('click', () => dialog.close());
 	dialog.addEventListener('close', () => {
 		const progress = activeProgress;
 		activeProgress = null;

@@ -1,11 +1,7 @@
 function jobLabel(state) {
 	if (state === '' || state === 'running') return 'Выполняется…';
 	if (state === 'done') return 'Готово.';
-	if (state === 'error no-space') return 'Отменено: недостаточно свободного места.';
-	if (state.startsWith('error apk-update')) return 'Ошибка обновления списка пакетов.';
-	if (state.startsWith('error apk-upgrade')) return 'Ошибка установки пакетов.';
-	if (state.startsWith('error')) return 'Ошибка.';
-	return state;
+	return 'Ошибка.';
 }
 
 export async function runVpn(ctx, action) {
@@ -18,10 +14,13 @@ export async function runVpn(ctx, action) {
 		progress.close();
 		return;
 	}
-	const message = res && (res.message || res.text);
-	progress.finish(message || (res && res.ok ? 'Готово.' : 'Ошибка.'), !!(res && res.ok));
-	if (res && res.ok)
-		progress.onClose = () => ctx.refresh();
+	if (!res || !res.ok) {
+		ctx.toast('Не удалось изменить состояние VPN.', 'error');
+		progress.finish('Ошибка.', false);
+		return;
+	}
+	progress.finish('Готово.', true);
+	progress.onClose = () => ctx.refresh();
 }
 
 export async function runJob(ctx, kind) {
@@ -36,7 +35,8 @@ export async function runJob(ctx, kind) {
 		return;
 	}
 	if (!res || !res.ok) {
-		progress.finish(res && res.message ? res.message : 'Не удалось запустить обновление.', false);
+		ctx.toast('Не удалось запустить обновление.', 'error');
+		progress.finish('Ошибка.', false);
 		return;
 	}
 
@@ -50,13 +50,13 @@ export async function runJob(ctx, kind) {
 		}
 		const current = job.state || '';
 		progress.setText(jobLabel(current));
-		if (job.log)
-			progress.showLog(job.log);
 		if (current === '' || current === 'running') {
 			setTimeout(poll, 1500);
 		} else {
 			const ok = current === 'done';
-			progress.finish(jobLabel(current), ok);
+			if (!ok)
+				ctx.toast('Обновление завершилось с ошибкой.', 'error');
+			progress.finish(ok ? 'Готово.' : 'Ошибка.', ok);
 			if (ok)
 				progress.onClose = () => ctx.refresh();
 		}
@@ -77,7 +77,8 @@ export async function runReboot(ctx) {
 		return;
 	}
 	if (!res || !res.ok) {
-		progress.finish(res && res.message ? res.message : 'Не удалось перезагрузить роутер.', false);
+		ctx.toast('Не удалось перезагрузить роутер.', 'error');
+		progress.finish('Ошибка.', false);
 		return;
 	}
 	progress.setText(res.message || 'Ожидание загрузки…');
@@ -87,11 +88,12 @@ export async function runReboot(ctx) {
 		const check = await ctx.api('state');
 		if (check && check.ok) {
 			clearInterval(timer);
-			progress.finish('Роутер снова доступен. Войдите в панель заново.', true);
+			progress.finish('Готово.', true);
 			progress.onClose = () => window.location.reload();
 		} else if (attempts >= 40) {
 			clearInterval(timer);
-			progress.finish('Роутер всё ещё недоступен. Обновите страницу вручную.', false);
+			ctx.toast('Роутер всё ещё недоступен.', 'error');
+			progress.finish('Ошибка.', false);
 		}
 	}, 3000);
 }
