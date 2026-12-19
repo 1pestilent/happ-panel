@@ -81,6 +81,32 @@ Vlessia — веб-панель для VLESS/Re:HomeProxy на OpenWrt.
 
 ## Установка
 
+### В одну команду
+
+На чистой OpenWrt 25.12.6 с `apk`:
+
+```sh
+wget -qO- https://raw.githubusercontent.com/1pestilent/vlessia/main/install.sh | sh
+```
+
+Скрипт сам скачает зафиксированные версии `happ-proxy`, `luci-app-happ-proxy`, `luci-app-re-homeproxy`, `sing-box-extended` и `vlessia`, установит их, поставит `hpwnr`, применит конфигурацию и выведет адрес панели.
+
+Если `wget` недоступен:
+
+```sh
+uclient-fetch -q -O - https://raw.githubusercontent.com/1pestilent/vlessia/main/install.sh | sh
+```
+
+Проверить ссылки без установки:
+
+```sh
+wget -qO- https://raw.githubusercontent.com/1pestilent/vlessia/main/install.sh | sh -s -- --dry-run
+```
+
+Скрипт требует интернет, root-доступ и OpenWrt 25.12.6; зависимости скачиваются с их GitHub-релизов.
+
+### Вручную
+
 Скачайте `.apk` из раздела Releases и установите:
 
 ```sh
