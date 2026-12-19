@@ -34,6 +34,9 @@ function showLogin(message = '') {
 	const header = document.getElementById('headerActions');
 	if (header)
 		header.innerHTML = '';
+	const status = document.getElementById('headerStatus');
+	if (status)
+		status.innerHTML = '';
 	setSubtitle('вход');
 	const error = message
 		? '<div class="msg error">' + message + '</div>'
@@ -118,6 +121,9 @@ function renderRoute() {
 	const route = routes[key];
 	setSubtitle(route.title);
 	appEl.innerHTML = '';
+	const headerStatus = document.getElementById('headerStatus');
+	if (headerStatus)
+		headerStatus.innerHTML = '';
 	const viewRoot = document.createElement('div');
 	viewRoot.id = 'view';
 	appEl.appendChild(viewRoot);

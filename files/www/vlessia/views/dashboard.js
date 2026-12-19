@@ -8,7 +8,7 @@ function modeTitle(state) {
 function statusCard(state) {
 	const running = !!(state.hp && state.hp.running);
 	const server = running ? (state.main_label || '—') : 'Подключение выключено';
-	return '<div class="card status-card"><div class="status-hero ' + (running ? 'on' : 'off') + '">'
+	return '<div class="status-card"><div class="status-hero ' + (running ? 'on' : 'off') + '">'
 		+ '<div class="status-dot"></div>'
 		+ '<div class="status-copy"><div class="status-eyebrow">VPN</div>'
 		+ '<div class="status-title">' + (running ? 'Включён' : 'Выключен') + '</div>'
@@ -117,7 +117,10 @@ function addSubscriptionsDialog() {
 
 export function mount(root, ctx) {
 	const state = ctx.state;
-	root.innerHTML = statusCard(state) + subscriptionsCard(state)
+	const headerStatus = document.getElementById('headerStatus');
+	if (headerStatus)
+		headerStatus.innerHTML = statusCard(state);
+	root.innerHTML = subscriptionsCard(state)
 		+ serversCard(state) + addSubscriptionsDialog();
 
 	async function refreshView() {
@@ -170,7 +173,7 @@ export function mount(root, ctx) {
 		button.disabled = false;
 	}
 
-	const vpnButton = root.querySelector('#vpnToggleBtn');
+	const vpnButton = headerStatus ? headerStatus.querySelector('#vpnToggleBtn') : null;
 	if (vpnButton)
 		vpnButton.addEventListener('click', () => runVpn(ctx, vpnButton.getAttribute('data-vpn')));
 
