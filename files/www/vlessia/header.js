@@ -1,6 +1,6 @@
-import { esc } from './utils.js?v=1.1.0-13';
-import { icon, flag } from './icons.js?v=1.1.0-13';
-import { t, getLang, setLang, modeInfo } from './i18n.js?v=1.1.0-13';
+import { esc } from './utils.js?v=1.1.0-14';
+import { icon, flag } from './icons.js?v=1.1.0-14';
+import { t, getLang, setLang, modeInfo } from './i18n.js?v=1.1.0-14';
 
 const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
 	+ '<circle cx="12" cy="12" r="3"></circle>'
