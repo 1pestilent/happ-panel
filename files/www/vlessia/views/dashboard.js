@@ -1,7 +1,7 @@
-import { esc, trafficHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-14';
-import { runJob, runVpn } from '../actions.js?v=1.1.0-14';
-import { icon } from '../icons.js?v=1.1.0-14';
-import { t, resultMessage } from '../i18n.js?v=1.1.0-14';
+import { esc, trafficHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-15';
+import { runJob, runVpn } from '../actions.js?v=1.1.0-15';
+import { icon } from '../icons.js?v=1.1.0-15';
+import { t, resultMessage } from '../i18n.js?v=1.1.0-15';
 
 function statusCard(state) {
 	const running = !!(state.hp && state.hp.running);
@@ -39,6 +39,19 @@ function subscriptionsCard(state) {
 		+ '</div></div>' + items + '</div>';
 }
 
+function nodeTech(node) {
+	const type = String(node.type || '').toLowerCase();
+	if (!type)
+		return '';
+	const transport = String(node.transport || '').toLowerCase();
+	const name = type === 'hysteria2' ? 'HYSTERIA2' : type.toUpperCase();
+	if (transport)
+		return name + '/' + transport.toUpperCase();
+	if (type === 'vless' || type === 'vmess' || type === 'trojan')
+		return name + '/TCP';
+	return name;
+}
+
 function serverGroup(title, list, state) {
 	const main = state.main_node;
 	const priority = state.priority && state.priority.id;
@@ -49,7 +62,7 @@ function serverGroup(title, list, state) {
 			+ '<button class="star-btn' + (active ? ' active' : '') + '" type="button" data-action="priority:' + esc(node.id) + '"'
 			+ ' title="' + (active ? t('Снять приоритет') : t('Сделать приоритетным')) + '" aria-label="' + t('Приоритет') + '">' + (active ? '★' : '☆') + '</button>'
 			+ '<b>' + esc(node.label) + '</b></div>'
-			+ '<span class="note">' + esc(node.type) + ' · ' + esc(node.address) + ':' + esc(node.port) + '</span></div>'
+			+ (nodeTech(node) ? '<span class="note">' + esc(nodeTech(node)) + '</span>' : '') + '</div>'
 			+ '<div class="server-actions">'
 			+ '<span class="ping-result" id="ping-' + esc(node.id) + '"></span>'
 			+ '<button class="btn secondary ping-btn" type="button" data-ping-id="' + esc(node.id) + '">' + icon('activity') + '<span>' + t('Пинг') + '</span></button>'

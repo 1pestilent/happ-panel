@@ -1,6 +1,6 @@
-import { esc } from '../utils.js?v=1.1.0-14';
-import { t, modeInfo, resultMessage } from '../i18n.js?v=1.1.0-14';
-import { icon, flag } from '../icons.js?v=1.1.0-14';
+import { esc } from '../utils.js?v=1.1.0-15';
+import { t, modeInfo, resultMessage } from '../i18n.js?v=1.1.0-15';
+import { icon, flag } from '../icons.js?v=1.1.0-15';
 
 function targetTitle(target) {
 	if (target === 'direct') return t('Напрямую');

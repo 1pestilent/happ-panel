@@ -708,10 +708,11 @@ function get_nodes() {
 		let address = trim(run('uci -q get homeproxy.' + id + '.address 2>/dev/null'));
 		let port = trim(run('uci -q get homeproxy.' + id + '.port 2>/dev/null'));
 		let type = trim(run('uci -q get homeproxy.' + id + '.type 2>/dev/null'));
+		let transport = trim(run('uci -q get homeproxy.' + id + '.transport 2>/dev/null'));
 		let group_hash = trim(run('uci -q get homeproxy.' + id + '.grouphash 2>/dev/null'));
 		if (!length(label))
 			label = address;
-		push(nodes, { id: id, label: label, address: address, port: port, type: type, group_hash: group_hash });
+		push(nodes, { id: id, label: label, address: address, port: port, type: type, transport: transport, group_hash: group_hash });
 	}
 	return nodes;
 }

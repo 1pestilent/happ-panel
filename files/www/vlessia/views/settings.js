@@ -1,6 +1,6 @@
-import { t, resultMessage } from '../i18n.js?v=1.1.0-14';
-import { icon } from '../icons.js?v=1.1.0-14';
-import { runJob, runReboot } from '../actions.js?v=1.1.0-14';
+import { t, resultMessage } from '../i18n.js?v=1.1.0-15';
+import { icon } from '../icons.js?v=1.1.0-15';
+import { runJob, runReboot } from '../actions.js?v=1.1.0-15';
 
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const DAY_KEYS = { 1: 'Пн', 2: 'Вт', 3: 'Ср', 4: 'Чт', 5: 'Пт', 6: 'Сб', 0: 'Вс' };
