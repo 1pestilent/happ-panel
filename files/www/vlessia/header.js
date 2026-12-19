@@ -18,7 +18,6 @@ export function renderHeader(ctx) {
 		return;
 	}
 
-	const running = !!(state.hp && state.hp.running);
 	const enabled = !!(state.hp && state.hp.enabled);
 	const mode = state.mode && state.mode.title || '—';
 	const item = (attrs, iconName, label, extra = '') => '<button class="menu-item" type="button" '
@@ -34,8 +33,6 @@ export function renderHeader(ctx) {
 		+ item('data-header-action="' + (enabled ? 'autostart_off' : 'autostart_on') + '"', 'power',
 			enabled ? 'Отключить автозапуск' : 'Включить автозапуск')
 		+ item('data-header-action="reboot"', 'refresh', 'Перезагрузить')
-		+ (running ? item('data-header-action="checkcurrent"', 'play', 'Проверить YouTube')
-			+ '<span class="ping-result" id="headerCurrentCheck"></span>' : '')
 		+ '<div class="more-menu-label">Обновления</div>'
 		+ item('data-header-action="updatepackages"', 'package', 'Обновить пакеты')
 		+ '<div class="more-menu-label">Сессия</div>'
@@ -68,27 +65,6 @@ export function renderHeader(ctx) {
 		if (action === 'updatepackages') {
 			if (confirm('Обновить пакеты OpenWrt? Это может занять несколько минут.'))
 				await runJob(ctx, 'packages');
-			return;
-		}
-		if (action === 'checkcurrent') {
-			const out = document.getElementById('headerCurrentCheck');
-			if (!out || button.disabled)
-				return;
-			button.disabled = true;
-			out.className = 'ping-result';
-			out.textContent = 'проверяем…';
-			const res = await ctx.request('checkcurrent');
-			if (res && res.authed === false)
-				return;
-			if (res && res.ok) {
-				const latency = parseFloat(res.latency);
-				out.className = 'ping-result ok';
-				out.textContent = isNaN(latency) ? (res.text || 'ok') : latency.toFixed(1) + ' мс';
-			} else {
-				out.className = 'ping-result warn';
-				out.textContent = (res && res.text) || 'не отвечает';
-			}
-			button.disabled = false;
 			return;
 		}
 		if (action === 'autostart_off' || action === 'autostart_on') {

@@ -235,30 +235,6 @@ function page(title, body) {
       });
     });
   }
-  var checkCurrentBtn = document.getElementById('checkCurrentBtn');
-  if (checkCurrentBtn) {
-    checkCurrentBtn.addEventListener('click', function() {
-      var out = document.getElementById('currentCheckResult');
-      if (!out || checkCurrentBtn.disabled) return;
-      checkCurrentBtn.disabled = true;
-      out.className = 'ping-result';
-      out.textContent = 'проверяем…';
-      fetch('/cgi-bin/vlessia-form', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'action=checkcurrent&format=json'
-      }).then(function(r) { return r.text(); }).then(function(t) {
-        showCheckResult(out, t);
-      }).catch(function() {
-        out.className = 'ping-result error';
-        out.textContent = 'ошибка';
-      }).finally(function() {
-        checkCurrentBtn.disabled = false;
-      });
-    });
-  }
-
   var updateDialog = document.getElementById('updateDialog');
   if (updateDialog) {
     var updateTitle = document.getElementById('updateTitle');
@@ -1134,10 +1110,6 @@ function finish(msg, mtype, title) {
 	else
 		top_actions += '<button class="btn secondary" name="action" value="autostart_on">Включить автозапуск</button>';
 	top_actions += '<button class="btn secondary" name="action" value="reboot" onclick="return confirm(&quot;Перезагрузить роутер? Интернет и VPN временно отключатся.&quot;)">Перезагрузить</button>';
-	if (hp.running) {
-		top_actions += '<button class="btn secondary" type="button" id="checkCurrentBtn">Проверить YouTube</button>';
-		top_actions += '<span class="ping-result" id="currentCheckResult"></span>';
-	}
 	top_actions += '<div class="more-menu-label">Обновления</div>';
 	top_actions += '<button class="btn secondary" type="button" id="updatePackagesBtn">Обновить пакеты</button>';
 	top_actions += '<div class="more-menu-label">Сессия</div>';
@@ -1803,38 +1775,6 @@ if (action == 'reboot') {
 		+ '<p id="rebootWait">Ожидание загрузки…</p></div>'
 		+ '<script>(function(){var tries=0;function check(){tries++;fetch("/cgi-bin/vlessia-form",{credentials:"same-origin",cache:"no-store"}).then(function(r){if(r.ok||r.status===302){location.href="/cgi-bin/vlessia-form";}else{retry();}}).catch(retry);}function retry(){if(tries<40){setTimeout(check,3000);}else{var w=document.getElementById("rebootWait");if(w)w.textContent="Роутер всё ещё недоступен. Обновите страницу вручную.";}}setTimeout(check,15000);})();</script>'
 	);
-}
-
-if (action == 'checkcurrent') {
-	let want_json = (form.format == 'json');
-	let hp = get_hp_state();
-	if (!hp.running) {
-		if (want_json)
-			respond_json({ ok: false, text: 'VPN выключен' });
-		finish('VPN выключен — проверять нечего.', 'warn');
-	}
-	let main = get_main_node();
-	let label = 'Текущий сервер';
-	if (main == 'urltest')
-		label = 'Автовыбор';
-	else if (match(main, /^[A-Za-z0-9_]+$/)) {
-		let l = trim(run('uci -q get homeproxy.' + main + '.label 2>/dev/null'));
-		if (length(l))
-			label = l;
-	}
-	let check_url = 'http://127.0.0.1:9090/proxies/main-out/delay?url=https%3A%2F%2Fwww.youtube.com%2F&timeout=8000';
-	let pout = trim(run('/usr/bin/curl -sS --max-time 10 ' + sh_quote(check_url) + ' 2>/dev/null'));
-	let j = null;
-	try { j = json(pout); } catch (e) {}
-	let ok = (j && j.delay != null) ? true : false;
-	let delay = ok ? ('' + j.delay) : '';
-	if (want_json)
-		respond_json({ ok: ok, latency: delay, text: ok ? '' : 'YouTube не открывается' });
-	if (ok)
-		finish(label + ': YouTube открывается — ' + delay + ' мс.', 'ok', 'Проверка текущего сервера');
-	else
-		finish(label + ': YouTube не открывается через текущий сервер.', 'warn', 'Проверка текущего сервера');
-	exit(0);
 }
 
 if (match(action, /^ping:/)) {
