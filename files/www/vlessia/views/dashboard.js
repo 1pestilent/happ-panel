@@ -63,7 +63,7 @@ function serverGroup(title, list, state) {
 			+ '<div class="server-actions">'
 			+ '<span class="ping-result" id="ping-' + esc(node.id) + '"></span>'
 			+ '<button class="btn secondary ping-btn" type="button" data-ping-id="' + esc(node.id) + '">' + icon('activity') + '<span>Проверка</span></button>'
-			+ (node.id === main ? '<span class="chip">выбран</span>' : '<button class="btn" type="button" data-action="select:' + esc(node.id) + '">' + icon('check') + '<span>Выбрать</span></button>')
+			+ (node.id === main ? '<span class="chip server-choice">выбран</span>' : '<button class="btn server-choice" type="button" data-action="select:' + esc(node.id) + '">' + icon('check') + '<span>Выбрать</span></button>')
 			+ '</div></div>';
 	}
 	return '<details class="server-group" open><summary class="server-group-head">'
