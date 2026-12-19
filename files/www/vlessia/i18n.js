@@ -131,44 +131,44 @@ const modes = {
 	ru: {
 		proxy_banned_ru: {
 			title: 'Россия',
-			policy: 'Россия: напрямую, остальное через VPN',
+			policy: 'Россия напрямую, остальное через VPN',
 			desc: 'Россия: обычный трафик идёт напрямую, российские списки блокировок — через VPN.'
 		},
 		bypass_cn: {
 			title: 'Китай',
-			policy: 'Китай: напрямую, остальное через VPN',
+			policy: 'Китай напрямую, остальное через VPN',
 			desc: 'Китай: китайские домены и IP идут напрямую, остальной трафик — через VPN. Используются встроенные китайские списки и DNS.'
 		},
 		bypass_ir: {
 			title: 'Иран',
-			policy: 'Иран: напрямую, остальное через VPN',
+			policy: 'Иран напрямую, остальное через VPN',
 			desc: 'Иран: иранские домены и IP идут напрямую, остальной трафик — через VPN.'
 		},
 		global: {
 			title: 'Весь трафик через VPN',
-			policy: 'Весь трафик: через VPN',
+			policy: 'Весь трафик через VPN',
 			desc: 'Весь трафик идёт через VPN. Пользовательские правила маршрутизации в этом режиме не применяются.'
 		}
 	},
 	en: {
 		proxy_banned_ru: {
 			title: 'Russia',
-			policy: 'Russia: direct, everything else via VPN',
+			policy: 'Russia direct, everything else via VPN',
 			desc: 'Russia: regular traffic goes direct; Russian blocklists go through VPN.'
 		},
 		bypass_cn: {
 			title: 'China',
-			policy: 'China: direct, everything else via VPN',
+			policy: 'China direct, everything else via VPN',
 			desc: 'China: Chinese domains and IPs go direct; everything else goes through VPN. Built-in Chinese lists and DNS are used.'
 		},
 		bypass_ir: {
 			title: 'Iran',
-			policy: 'Iran: direct, everything else via VPN',
+			policy: 'Iran direct, everything else via VPN',
 			desc: 'Iran: Iranian domains and IPs go direct; everything else goes through VPN.'
 		},
 		global: {
 			title: 'All traffic via VPN',
-			policy: 'All traffic: via VPN',
+			policy: 'All traffic via VPN',
 			desc: 'All traffic goes through VPN. Custom routing rules are not applied in this mode.'
 		}
 	}
