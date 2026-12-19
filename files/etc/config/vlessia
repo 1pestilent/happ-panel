@@ -1,4 +1,4 @@
-config happ-panel 'main'
+config vlessia 'main'
 	option root_page '1'
 	option http_panel '1'
 	option dns_name 'vpn.lan'

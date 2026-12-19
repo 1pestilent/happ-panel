@@ -5,7 +5,7 @@ import { popen, stdin } from 'fs';
 import { urldecode } from 'luci.http';
 import { connect } from 'ubus';
 
-const SESSION_DIR = '/tmp/happ-sessions';
+const SESSION_DIR = '/tmp/vlessia-sessions';
 const SESSION_TTL = 2592000;
 let last_sub_userinfo = '';
 
@@ -31,6 +31,7 @@ function page(title, body) {
 		+ 'body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:880px;margin:0 auto;padding:24px;line-height:1.5;background:#f5f6f8;color:#1d2330}'
 		+ '.card{background:#fff;border-radius:14px;padding:18px 20px;margin:16px 0;box-shadow:0 2px 10px rgba(0,0,0,.06)}'
 		+ 'h1{font-size:1.55rem;margin:0 0 10px}h2{font-size:1.15rem;margin:0 0 10px}h3{font-size:1rem;margin:14px 0 8px}'
+		+ '.brand-sub{font-size:.85rem;color:#64748b;font-weight:600;margin:-6px 0 14px;letter-spacing:.03em}'
 		+ 'a{color:#2563eb}code{background:#f1f3f5;padding:1px 5px;border-radius:5px}'
 		+ '.btn{display:inline-block;padding:8px 13px;margin:4px 6px 4px 0;border-radius:9px;background:#2563eb;color:#fff;text-decoration:none;font-weight:600;border:none;cursor:pointer;font-size:.95rem}'
 		+ '.btn.secondary{background:#e5e7eb;color:#111827}.btn.danger{background:#dc2626;color:#fff}'
@@ -85,7 +86,8 @@ function page(title, body) {
 		+ 'dialog.modal{border:none;border-radius:14px;padding:0;max-width:560px;width:calc(100% - 32px);background:#fff;color:#1d2330;box-shadow:0 12px 40px rgba(0,0,0,.35)}'
 		+ 'dialog.modal::backdrop{background:rgba(0,0,0,.45)}.modal-body{padding:20px 22px}.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}'
 		+ '@media(prefers-color-scheme:dark){body{background:#111418;color:#e8eaed}.card{background:#1b2027;box-shadow:none}code{background:#2b3440}.note{color:#a9b1bd}a{color:#8ab4f8}.btn.secondary{background:#2b3440;color:#e8eaed}input{background:#111418;color:#e8eaed}td,th{border-color:#30363d}.chip{background:#14532d;color:#bbf7d0}.subbox{border-color:#30363d}.stat{background:#111418;border-color:#30363d}.stat-label,.stat-sub{color:#a9b1bd}.badge.on{background:#14532d;color:#bbf7d0}.badge.off{background:#450a0a;color:#fecaca}.badge.warn{background:#78350f;color:#fde68a}.sub-item{border-color:#30363d}.sub-empty{color:#a9b1bd}.ping-result{color:#a9b1bd}.ping-result.ok{color:#bbf7d0}.ping-result.warn{color:#fde68a}.ping-result.error{color:#fecaca}.traffic-bar{background:#30363d}.traffic-bar.unlimited{background:repeating-linear-gradient(45deg,#30363d,#30363d 6px,#1b2027 6px,#1b2027 12px)}.traffic-text{color:#a9b1bd}.server-group{background:#1b2027;border-color:#30363d}.server-group-head{background:#111418}.server-group-head::before{color:#a9b1bd}.server-group-count{color:#a9b1bd}.server-row{border-color:#30363d}.busy-box{background:#1b2027;color:#e8eaed}.spinner{border-color:#30363d;border-top-color:#60a5fa}.result.ok{background:#052e16;border-color:#166534;color:#bbf7d0}.result.warn{background:#451a03;border-color:#92400e;color:#fde68a}.result.error{background:#450a0a;border-color:#991b1b;color:#fecaca}dialog.modal{background:#1b2027;color:#e8eaed}}'
-		+ '</style></head><body><h1>' + esc(title) + '</h1>' + body
+		+ '@media(prefers-color-scheme:dark){.brand-sub{color:#a9b1bd}}'
+		+ '</style></head><body><h1>' + esc(title) + '</h1><div class="brand-sub">Vle(Ru)ssia · VLESS-панель для роутера</div>' + body
 		+ '<div id="busyOverlay" class="busy-overlay" hidden role="status" aria-live="polite"><div class="busy-box"><div class="spinner"></div><div id="busyText">Выполняется…</div></div></div>'
 		+ `
 <script>
@@ -146,7 +148,7 @@ function page(title, body) {
     btn.disabled = true;
     out.className = 'ping-result';
     out.textContent = 'проверяем…';
-    return fetch('/cgi-bin/happ-form', {
+    return fetch('/cgi-bin/vlessia-form', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -202,7 +204,7 @@ function page(title, body) {
       checkCurrentBtn.disabled = true;
       out.className = 'ping-result';
       out.textContent = 'проверяем…';
-      fetch('/cgi-bin/happ-form', {
+      fetch('/cgi-bin/vlessia-form', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -258,8 +260,8 @@ function get_cookie_token() {
 		return '';
 	for (let part in split(ck, ';')) {
 		let s = trim(part);
-		if (substr(s, 0, 10) == 'happ_auth=')
-			return substr(s, 10);
+		if (substr(s, 0, 13) == 'vlessia_auth=')
+			return substr(s, 13);
 	}
 	return '';
 }
@@ -291,16 +293,16 @@ function destroy_session(token) {
 
 function respond_login_redirect(token) {
 	print('Status: 303 See Other\r\n');
-	print('Location: /cgi-bin/happ-form\r\n');
-	print('Set-Cookie: happ_auth=' + token + '; Path=/; Max-Age=' + SESSION_TTL + '; HttpOnly; SameSite=Strict\r\n');
+	print('Location: /cgi-bin/vlessia-form\r\n');
+	print('Set-Cookie: vlessia_auth=' + token + '; Path=/; Max-Age=' + SESSION_TTL + '; HttpOnly; SameSite=Strict\r\n');
 	print('Cache-Control: no-store\r\n\r\n');
 	exit(0);
 }
 
 function respond_logout_redirect() {
 	print('Status: 303 See Other\r\n');
-	print('Location: /cgi-bin/happ-form\r\n');
-	print('Set-Cookie: happ_auth=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict\r\n');
+	print('Location: /cgi-bin/vlessia-form\r\n');
+	print('Set-Cookie: vlessia_auth=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict\r\n');
 	print('Cache-Control: no-store\r\n\r\n');
 	exit(0);
 }
@@ -308,12 +310,12 @@ function respond_logout_redirect() {
 function render_login(msg) {
 	let m = length(msg) ? '<div class="msg error">' + esc(msg) + '</div>' : '';
 	let body = '<div class="card">' + m
-		+ '<form method="post" action="/cgi-bin/happ-form" autocomplete="on">'
+		+ '<form method="post" action="/cgi-bin/vlessia-form" autocomplete="on">'
 		+ '<label for="username">Пользователь <input id="username" type="text" name="username" value="root" autocomplete="username" readonly></label>'
 		+ '<label for="password">Пароль <input id="password" type="password" name="password" required autofocus autocomplete="current-password"></label>'
 		+ '<button class="btn" name="action" value="login">Войти</button>'
 		+ '</form><p class="note">После входа браузер запоминает сессию на 30 дней. Сама панель пароль не хранит, но менеджер паролей браузера может его сохранить. На роутере сессия живёт в RAM и сбрасывается при перезагрузке.</p></div>';
-	respond('Вход в панель VPN', body);
+	respond('Vlessia — вход', body);
 }
 
 function get_happ_status() {
@@ -603,7 +605,7 @@ function get_exceptions() {
 		if (substr(full, 0, 10) != 'homeproxy.')
 			continue;
 		let id = substr(full, 10);
-		if (substr(id, 0, 8) != 'happexc_')
+		if (substr(id, 0, 12) != 'vlessia_exc_')
 			continue;
 		let domain = trim(run('uci -q get homeproxy.' + id + '.domain_suffix 2>/dev/null'));
 		if (!length(domain))
@@ -614,9 +616,9 @@ function get_exceptions() {
 }
 
 function add_exception_rule(domain) {
-	let id = 'happexc_' + trim(run('cat /proc/sys/kernel/random/uuid 2>/dev/null | cut -c1-8'));
-	if (!match(id, /^happexc_[0-9a-f]+$/))
-		id = 'happexc_' + trim(run('date +%s'));
+	let id = 'vlessia_exc_' + trim(run('cat /proc/sys/kernel/random/uuid 2>/dev/null | cut -c1-8'));
+	if (!match(id, /^vlessia_exc_[0-9a-f]+$/))
+		id = 'vlessia_exc_' + trim(run('date +%s'));
 	run('uci set homeproxy.' + id + '=routing_rule 2>&1');
 	run('uci set homeproxy.' + id + '.enabled=' + sh_quote('1') + ' 2>&1');
 	run('uci set homeproxy.' + id + '.label=' + sh_quote('Исключение: ' + domain) + ' 2>&1');
@@ -634,11 +636,11 @@ function render_exceptions(msg, mtype) {
 	if (length(msg))
 		message = '<div class="msg ' + (mtype || 'ok') + '">' + esc(msg) + '</div>';
 	let body = '<div style="display:flex;justify-content:flex-end;margin-bottom:8px">'
-		+ '<a class="btn secondary" href="/cgi-bin/happ-form">Назад в панель</a></div>'
+		+ '<a class="btn secondary" href="/cgi-bin/vlessia-form">Назад в панель</a></div>'
 		+ message
 		+ '<div class="card"><h2>Исключения из VPN</h2>'
 		+ '<p class="note">Указанные домены и их поддомены будут ходить напрямую, в обход VPN. Правило имеет приоритет над списками Re:HomeProxy.</p>'
-		+ '<form method="post" action="/cgi-bin/happ-form" autocomplete="off">'
+		+ '<form method="post" action="/cgi-bin/vlessia-form" autocomplete="off">'
 		+ '<label>Домен<input type="text" name="domain" required placeholder="example.com" autocapitalize="off" spellcheck="false"></label>'
 		+ '<input type="hidden" name="action" value="add_exception">'
 		+ '<button class="btn" type="submit">Добавить</button>'
@@ -650,14 +652,14 @@ function render_exceptions(msg, mtype) {
 		for (let e in list) {
 			body += '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e5e7eb">'
 				+ '<span><b>' + esc(e.domain) + '</b></span>'
-				+ '<form method="post" action="/cgi-bin/happ-form">'
+				+ '<form method="post" action="/cgi-bin/vlessia-form">'
 				+ '<input type="hidden" name="action" value="remove_exception:' + esc(e.id) + '">'
 				+ '<button class="btn secondary" type="submit">Удалить</button></form></div>';
 		}
 	}
 	body += '</div>'
 		+ '<p class="note">Правило сохраняется в Re:HomeProxy → правила маршрутизации. После изменения VPN перезапускается на несколько секунд.</p>';
-	respond('Исключения из VPN', body);
+	respond('Vlessia — исключения', body);
 }
 
 function node_label(nodes, id) {
@@ -784,7 +786,7 @@ function finish(msg, mtype, title) {
 			+ '<button class="result-close" type="button" aria-label="Закрыть">×</button></div>';
 	}
 
-	let top_actions = '<form method="post" action="/cgi-bin/happ-form" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">';
+	let top_actions = '<form method="post" action="/cgi-bin/vlessia-form" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">';
 	if (hp.running)
 		top_actions += '<button class="btn danger" name="action" value="vpn_off">Отключить VPN</button>';
 	else
@@ -801,7 +803,7 @@ function finish(msg, mtype, title) {
 	top_actions += '<button class="btn secondary" name="action" value="exceptions">Исключения</button>';
   top_actions += '<button class="btn secondary" name="action" value="logout">Выйти</button></form>';
 
-	let update_actions = '<form method="post" action="/cgi-bin/happ-form" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:8px">'
+	let update_actions = '<form method="post" action="/cgi-bin/vlessia-form" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:8px">'
 		+ '<button class="btn secondary" name="action" value="updatevpn">Обновить серверы</button>'
 		+ '<button class="btn secondary" name="action" value="updatepackages" onclick="return confirm(&quot;Обновить пакеты OpenWrt? Это может занять несколько минут.&quot;)">Обновить пакеты</button>'
 		+ '</form>';
@@ -854,16 +856,16 @@ function finish(msg, mtype, title) {
 		out += '<div class="sub-item"><div class="sub-main"><div class="sub-name">' + esc(sub.name) + '</div>'
 			+ '<div class="sub-meta">' + state_badge + '<span class="note">' + esc(updated_label) + '</span></div></div>'
 			+ render_traffic(sub)
-			+ '<form class="sub-actions" method="post" action="/cgi-bin/happ-form">'
+			+ '<form class="sub-actions" method="post" action="/cgi-bin/vlessia-form">'
 			+ '<button class="btn" name="action" value="refresh:' + esc(sub.id) + '">Обновить сервера</button>'
 			+ "<button class=\"btn secondary\" name=\"action\" value=\"delete:" + esc(sub.id) + "\" onclick=\"return confirm('Удалить подписку?')\">Удалить</button>"
 			+ '</form></div>';
 	}
 	out += '<dialog id="addSubDialog" class="modal"><div class="modal-body">'
 		+ '<h2>Добавить подписку</h2>'
-		+ '<form method="post" action="/cgi-bin/happ-form" autocomplete="off">'
-		+ '<label>Ссылка Happ<input type="text" name="url" required pattern="(happ|https)://.+" inputmode="url" placeholder="happ://crypt..." autocapitalize="off" spellcheck="false" autocomplete="off"></label>'
-		+ '<p class="note">Вставьте ссылку из приложения Happ или обычную HTTPS-ссылку подписки. Название подставится автоматически — из метаданных, которые сообщает провайдер (если их нет — из адреса провайдера).</p>'
+		+ '<form method="post" action="/cgi-bin/vlessia-form" autocomplete="off">'
+		+ '<label>Ссылка подписки<input type="text" name="url" required pattern="(happ|https)://.+" inputmode="url" placeholder="Вставьте ссылку подписки" autocapitalize="off" spellcheck="false" autocomplete="off"></label>'
+		+ '<p class="note">Вставьте зашифрованную ссылку подписки или обычную HTTPS-ссылку. Название подставится автоматически — из метаданных, которые сообщает провайдер (если их нет — из адреса провайдера).</p>'
 		+ '<input type="hidden" name="action" value="add">'
 		+ "<div class=\"modal-actions\"><button class=\"btn\" type=\"submit\">Добавить</button>"
 		+ "<button class=\"btn secondary\" type=\"button\" onclick=\"document.getElementById('addSubDialog').close()\">Отмена</button></div>"
@@ -903,12 +905,12 @@ function finish(msg, mtype, title) {
 		}
 		if (!length(groups_html))
 			groups_html = '<p>Серверов нет. Добавьте или обновите подписку.</p>';
-		out += '<form method="post" action="/cgi-bin/happ-form">' + groups_html
+		out += '<form method="post" action="/cgi-bin/vlessia-form">' + groups_html
 			+ '<p class="note">Проверка выполняет реальный HTTP-запрос через узел — как обычный трафик через VPN.</p></form>';
 	}
 	out += '</div>';
 
-	respond('Панель управления VPN', out);
+	respond('Vlessia — панель управления VPN', out);
 }
 
 function sync_nodes(was_on, prefix) {
@@ -989,7 +991,7 @@ function respond_update_job(kind) {
 	let body = '<div class="card"><h2>' + esc(title) + '</h2><p>' + esc(desc) + '</p>'
 		+ '<p id="jobState" data-kind="' + kind + '">Запуск…</p>'
 		+ '<pre id="jobLog" style="white-space:pre-wrap;max-height:360px;overflow:auto;font-size:.8rem;background:#f1f5f9;padding:10px;border-radius:8px"></pre>'
-		+ '<p><a class="btn" href="/cgi-bin/happ-form">Вернуться в панель</a></p></div>';
+		+ '<p><a class="btn" href="/cgi-bin/vlessia-form">Вернуться в панель</a></p></div>';
 	body += `
 <script>
 (function () {
@@ -1007,7 +1009,7 @@ function respond_update_job(kind) {
     return state;
   }
   function poll() {
-    fetch('/cgi-bin/happ-form', {
+    fetch('/cgi-bin/vlessia-form', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -1126,7 +1128,7 @@ if (match(action, /^remove_exception:/)) {
 	for (let e in get_exceptions())
 		if (e.id == id)
 			found = true;
-	if (!found || !match(id, /^happexc_[A-Za-z0-9_]+$/))
+	if (!found || !match(id, /^vlessia_exc_[A-Za-z0-9_]+$/))
 		render_exceptions('Исключение не найдено. Обновите страницу.', 'error');
 
 	run('cp /etc/config/homeproxy /tmp/homeproxy-exceptions.bak 2>/dev/null');
@@ -1154,7 +1156,7 @@ if (action == 'add') {
 	let pre = get_hp_state();
 	let was_on = pre.running || pre.enabled;
 	if (!length(url) || length(url) < 9 || length(url) > 8192 || !match(url, /^(happ|https):\/\/[A-Za-z0-9_.:\/?=&%+#@~-]+$/))
-		finish('Некорректная ссылка. Она должна начинаться с happ:// или https:// и не содержать пробелов.', 'error');
+		finish('Некорректная ссылка подписки. Проверьте формат и отсутствие пробелов.', 'error');
 
 	let duplicate_id = '';
 	for (let s in get_happ_subs()) {
@@ -1170,7 +1172,7 @@ if (action == 'add') {
 	let id = new_sub_id();
 	let name = derive_sub_name(url);
 
-	run('cp /etc/config/happ /tmp/happ-form.bak 2>/dev/null');
+	run('cp /etc/config/happ /tmp/vlessia-form.bak 2>/dev/null');
 	run('uci set happ.' + id + '=subscription 2>&1');
 	run('uci set happ.' + id + '.name=' + sh_quote(name) + ' 2>&1');
 	run('uci set happ.' + id + '.enabled=' + sh_quote('1') + ' 2>&1');
@@ -1179,7 +1181,7 @@ if (action == 'add') {
 		run('uci set happ.' + id + '.userinfo=' + sh_quote(last_sub_userinfo) + ' 2>&1');
 	let commit_out = trim(run('uci commit happ 2>&1'));
 	if (length(commit_out)) {
-		run('cp /tmp/happ-form.bak /etc/config/happ 2>/dev/null; rm -f /tmp/happ-form.bak');
+		run('cp /tmp/vlessia-form.bak /etc/config/happ 2>/dev/null; rm -f /tmp/vlessia-form.bak');
 		finish('Не удалось сохранить подписку. Прежняя конфигурация восстановлена.', 'error');
 	}
 
@@ -1188,12 +1190,12 @@ if (action == 'add') {
 	let res = refresh_and_wait(id, '', '');
 	if (!res.ok) {
 		run('/etc/init.d/happ-proxy stop >/dev/null 2>&1');
-		run('cp /tmp/happ-form.bak /etc/config/happ 2>/dev/null; rm -f /tmp/happ-form.bak');
+		run('cp /tmp/vlessia-form.bak /etc/config/happ 2>/dev/null; rm -f /tmp/vlessia-form.bak');
 		run('/etc/init.d/happ-proxy restart >/dev/null 2>&1');
 		finish('По новой ссылке не удалось получить серверы. Подписка не добавлена, прежняя конфигурация сохранена.', 'error');
 	}
 
-	run('rm -f /tmp/happ-form.bak');
+	run('rm -f /tmp/vlessia-form.bak');
 	add_local_url(id);
 	if (!length(last_sub_userinfo))
 		update_sub_userinfo(id);
@@ -1324,7 +1326,7 @@ if (action == 'reboot') {
 		'<div class="card"><p>Роутер перезагружается. Соединение прервётся на несколько секунд.</p>'
 		+ '<p class="note">После загрузки VPN запустится автоматически, если автозапуск включён. Сессия панели будет сброшена — понадобится войти заново.</p>'
 		+ '<p id="rebootWait">Ожидание загрузки…</p></div>'
-		+ '<script>(function(){var tries=0;function check(){tries++;fetch("/cgi-bin/happ-form",{credentials:"same-origin",cache:"no-store"}).then(function(r){if(r.ok||r.status===302){location.href="/cgi-bin/happ-form";}else{retry();}}).catch(retry);}function retry(){if(tries<40){setTimeout(check,3000);}else{var w=document.getElementById("rebootWait");if(w)w.textContent="Роутер всё ещё недоступен. Обновите страницу вручную.";}}setTimeout(check,15000);})();</script>'
+		+ '<script>(function(){var tries=0;function check(){tries++;fetch("/cgi-bin/vlessia-form",{credentials:"same-origin",cache:"no-store"}).then(function(r){if(r.ok||r.status===302){location.href="/cgi-bin/vlessia-form";}else{retry();}}).catch(retry);}function retry(){if(tries<40){setTimeout(check,3000);}else{var w=document.getElementById("rebootWait");if(w)w.textContent="Роутер всё ещё недоступен. Обновите страницу вручную.";}}setTimeout(check,15000);})();</script>'
 	);
 }
 

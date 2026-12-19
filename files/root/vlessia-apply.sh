@@ -1,12 +1,12 @@
 #!/bin/sh
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
-CFG=happ-panel.main
-LOG=/tmp/happ-panel-apply.log
+CFG=vlessia.main
+LOG=/tmp/vlessia-apply.log
 : > "$LOG"
 
 log() {
     echo "$*" >> "$LOG"
-    echo "happ-panel: $*"
+    echo "vlessia: $*"
 }
 
 hash() {
@@ -48,14 +48,14 @@ PATCH_RU=$(opt patch_ru_local_rules 1)
 PATCH_LARGE=$(opt patch_large_subscriptions 1)
 
 # Root page
-if is_on "$ROOT_PAGE" && [ -f /root/happ-index.html ]; then
-    if [ -f /www/index.html ] && [ "$(hash /www/index.html)" != "$(hash /root/happ-index.html)" ]; then
+if is_on "$ROOT_PAGE" && [ -f /root/vlessia-index.html ]; then
+    if [ -f /www/index.html ] && [ "$(hash /www/index.html)" != "$(hash /root/vlessia-index.html)" ]; then
         if [ ! -f /www/index.html.luci ]; then
             cp /www/index.html /www/index.html.luci
             log "saved original /www/index.html to /www/index.html.luci"
         fi
     fi
-    cp /root/happ-index.html /www/index.html
+    cp /root/vlessia-index.html /www/index.html
     chmod 644 /www/index.html
     log "root page enabled"
 elif [ "$ROOT_PAGE" = "0" ] || [ "$ROOT_PAGE" = "off" ]; then
@@ -79,7 +79,7 @@ if [ "$HTTP_OLD" != "$HTTP_NEW" ]; then
 fi
 
 # Local DNS name
-DNS_FILE=/root/.happ-panel-dns
+DNS_FILE=/root/.vlessia-dns
 OLD_DNS=$(sed -n '1p' "$DNS_FILE" 2>/dev/null)
 OLD_IP=$(sed -n '2p' "$DNS_FILE" 2>/dev/null)
 if [ -n "$OLD_DNS" ] && [ "$OLD_DNS" != "off" ]; then
@@ -101,14 +101,14 @@ printf '%s\n%s\n' "$DNS_NAME" "$ROUTER_IP" > "$DNS_FILE"
 
 # Cron entries managed between markers
 CRON=/etc/crontabs/root
-TMP=/tmp/happ-panel-crontab.$$
+TMP=/tmp/vlessia-crontab.$$
 awk '
-    /^# BEGIN happ-panel/ { skip=1; next }
-    /^# END happ-panel/ { skip=0; next }
+    /^# BEGIN vlessia/ { skip=1; next }
+    /^# END vlessia/ { skip=0; next }
     !skip { print }
 ' "$CRON" 2>/dev/null > "$TMP"
 {
-    echo '# BEGIN happ-panel'
+    echo '# BEGIN vlessia'
     if ! is_off "$SCHED_SUBS"; then
         echo "$SCHED_SUBS /bin/sh /root/update-subscriptions.sh"
     fi
@@ -118,7 +118,7 @@ awk '
     if ! is_off "$SCHED_REBOOT"; then
         echo "$SCHED_REBOOT /sbin/reboot"
     fi
-    echo '# END happ-panel'
+    echo '# END vlessia'
 } >> "$TMP"
 chmod 600 "$TMP"
 mv "$TMP" "$CRON"
@@ -126,7 +126,7 @@ mv "$TMP" "$CRON"
 
 # Re:HomeProxy variants
 HP_CHANGED=0
-if [ -f /etc/homeproxy/scripts/generate_client.uc ] && [ -f /usr/share/happ-panel/re-homeproxy/generate_client.uc.base ]; then
+if [ -f /etc/homeproxy/scripts/generate_client.uc ] && [ -f /usr/share/vlessia/re-homeproxy/generate_client.uc.base ]; then
     TEST=0
     RU=0
     LARGE=0
@@ -136,12 +136,12 @@ if [ -f /etc/homeproxy/scripts/generate_client.uc ] && [ -f /usr/share/happ-pane
 
     if [ "$RU" = "1" ]; then
         mkdir -p /etc/homeproxy/resources
-        cp /usr/share/happ-panel/resources/*.srs /etc/homeproxy/resources/ 2>/dev/null
+        cp /usr/share/vlessia/resources/*.srs /etc/homeproxy/resources/ 2>/dev/null
     fi
 
     TARGET=/etc/homeproxy/scripts/generate_client.uc
     KNOWN=0
-    for v in /usr/share/happ-panel/re-homeproxy/generate_client.uc.*; do
+    for v in /usr/share/vlessia/re-homeproxy/generate_client.uc.*; do
         [ -f "$v" ] || continue
         if [ "$(hash "$TARGET")" = "$(hash "$v")" ]; then
             KNOWN=1
@@ -150,10 +150,10 @@ if [ -f /etc/homeproxy/scripts/generate_client.uc ] && [ -f /usr/share/happ-pane
     done
     if [ "$KNOWN" = "1" ]; then
         case "${TEST}${RU}" in
-            00) SRC=/usr/share/happ-panel/re-homeproxy/generate_client.uc.base ;;
-            10) SRC=/usr/share/happ-panel/re-homeproxy/generate_client.uc.outnodes ;;
-            01) SRC=/usr/share/happ-panel/re-homeproxy/generate_client.uc.rulocal ;;
-            11) SRC=/usr/share/happ-panel/re-homeproxy/generate_client.uc.both ;;
+            00) SRC=/usr/share/vlessia/re-homeproxy/generate_client.uc.base ;;
+            10) SRC=/usr/share/vlessia/re-homeproxy/generate_client.uc.outnodes ;;
+            01) SRC=/usr/share/vlessia/re-homeproxy/generate_client.uc.rulocal ;;
+            11) SRC=/usr/share/vlessia/re-homeproxy/generate_client.uc.both ;;
         esac
         if [ "$(hash "$TARGET")" != "$(hash "$SRC")" ]; then
             cp "$SRC" "$TARGET"
@@ -167,7 +167,7 @@ if [ -f /etc/homeproxy/scripts/generate_client.uc ] && [ -f /usr/share/happ-pane
 
     TARGET=/etc/homeproxy/scripts/homeproxy.uc
     KNOWN=0
-    for v in /usr/share/happ-panel/re-homeproxy/homeproxy.uc.*; do
+    for v in /usr/share/vlessia/re-homeproxy/homeproxy.uc.*; do
         [ -f "$v" ] || continue
         if [ "$(hash "$TARGET")" = "$(hash "$v")" ]; then
             KNOWN=1
@@ -176,9 +176,9 @@ if [ -f /etc/homeproxy/scripts/generate_client.uc ] && [ -f /usr/share/happ-pane
     done
     if [ "$KNOWN" = "1" ]; then
         if [ "$LARGE" = "1" ]; then
-            SRC=/usr/share/happ-panel/re-homeproxy/homeproxy.uc.large
+            SRC=/usr/share/vlessia/re-homeproxy/homeproxy.uc.large
         else
-            SRC=/usr/share/happ-panel/re-homeproxy/homeproxy.uc.base
+            SRC=/usr/share/vlessia/re-homeproxy/homeproxy.uc.base
         fi
         if [ "$(hash "$TARGET")" != "$(hash "$SRC")" ]; then
             cp "$SRC" "$TARGET"
@@ -203,5 +203,5 @@ if [ "$NEED_UHTTPD_RESTART" = "1" ]; then
     log "uhttpd restarted"
 fi
 
-logger -t happ-panel "configuration applied"
+logger -t vlessia "configuration applied"
 exit 0

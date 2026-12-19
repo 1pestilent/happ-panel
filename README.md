@@ -1,12 +1,12 @@
-# happ-panel
+# Vlessia
 
-Веб-панель для HAPP-подписок и узлов Re:HomeProxy на OpenWrt.
+**Vle(Ru)ssia** — веб-панель для VLESS/Re:HomeProxy на OpenWrt.
 
-Пакет содержит CGI-панель, скрипты фоновых обновлений и конфигурацию UCI. Все локальные особенности (корневая страница, HTTP-доступ, DNS-имя, cron-расписания и патчи Re:HomeProxy) вынесены в `/etc/config/happ-panel`. В панели также есть управление исключениями из VPN.
+Vlessia — стилизация **Vle(Ru)ssia**: VLESS + Russia. Пакет содержит CGI-панель, скрипты фоновых обновлений и конфигурацию UCI. Все локальные особенности (корневая страница, HTTP-доступ, DNS-имя, cron-расписания и патчи Re:HomeProxy) вынесены в `/etc/config/vlessia`. В панели также есть управление исключениями из VPN.
 
 ## Исключения из VPN
 
-Кнопка «Исключения» в панели добавляет домен, который должен идти напрямую, в обход VPN. Для каждого домена создаётся правило маршрутизации Re:HomeProxy с выходом `direct-out`; оно имеет приоритет над RU-списками. Правила хранятся как UCI-секции `homeproxy.happexc_*` и работают в selective-режимах Re:HomeProxy (`proxy_banned_ru`, `bypass_cn`, `bypass_ir`).
+Кнопка «Исключения» в панели добавляет домен, который должен идти напрямую, в обход VPN. Для каждого домена создаётся правило маршрутизации Re:HomeProxy с выходом `direct-out`; оно имеет приоритет над RU-списками. Правила хранятся как UCI-секции `homeproxy.vlessia_exc_*` и работают в selective-режимах Re:HomeProxy (`proxy_banned_ru`, `bypass_cn`, `bypass_ir`).
 
 Панель сама включает `homeproxy.config.show_advanced_rules='1'`. После добавления или удаления исключения служба HomeProxy перезапускается.
 
@@ -14,7 +14,7 @@
 
 - OpenWrt 25.12.x с пакетным менеджером `apk` (проверено на 25.12.6); версии с `opkg` (например, 24.10) не поддерживаются.
 - Свободное место в overlay: около 1 МиБ занимает сам пакет; для установки с запасом нужно не менее 2 МиБ. Скрипт обновления пакетов требует резерв 2 МиБ, поэтому практически рекомендуется 8–10 МиБ свободного overlay.
-- RAM: сама панель не держит отдельного демона и почти не расходует память. Для Re:HomeProxy + `sing-box-extended` рекомендуется не менее 256 МБ ОЗУ; при 128 МБ возможны нехватка памяти и OOM. HAPP требует минимум около 128 МБ, комфортно 256 МБ.
+- RAM: сама панель не держит отдельного демона и почти не расходует память. Для Re:HomeProxy + `sing-box-extended` рекомендуется не менее 256 МБ ОЗУ; при 128 МБ возможны нехватка памяти и OOM. Для зашифрованных подписок минимум около 128 МБ, комфортно 256 МБ.
 - Архитектура: пакет архитектурно-независимый (`all`), но проверен на `mediatek/filogic` (aarch64). На других платформах нужны `happ-proxy`, `luci-app-re-homeproxy` и `sing-box-extended`, собранные под их архитектуру.
 - Установленные зависимости: `happ-proxy`, `luci-app-re-homeproxy`, `sing-box-extended`, `uhttpd`, `ucode`, `curl`, `coreutils-base64`.
 - Для VPN-части нужен TUN в ядре (обычно `kmod-tun`, ставится вместе с HomeProxy/Re:HomeProxy).
@@ -30,24 +30,34 @@
 - `sing-box-extended`;
 - `uhttpd`, `ucode`, `curl`, `coreutils-base64`.
 
-Часть этих пакетов может отсутствовать в официальных фидах OpenWrt — установите их из своих источников до `happ-panel`.
+Часть этих пакетов может отсутствовать в официальных фидах OpenWrt — установите их из своих источников до `vlessia`.
 
 ## Установка
 
 Скачайте `.apk` из раздела Releases и установите:
 
 ```sh
-apk add --allow-untrusted /tmp/happ-panel-*.apk
+apk add --allow-untrusted /tmp/vlessia-*.apk
 ```
 
-После установки выполняется `/root/happ-panel-apply.sh`, который применяет настройки из `/etc/config/happ-panel`.
+После установки выполняется `/root/vlessia-apply.sh`, который применяет настройки из `/etc/config/vlessia`.
+
+## Переход с прежней версии
+
+Пакет переименован. Удалите старый пакет до установки нового:
+
+```sh
+apk del happ-panel
+```
+
+Старый URL `/cgi-bin/happ-form` и cookie `happ_auth` больше не используются. После установки проверьте `/etc/crontabs/root`: старый блок с задачами нужно удалить, новый блок `# BEGIN vlessia` создаст `/root/vlessia-apply.sh`.
 
 ## Настройка
 
 Конфиг:
 
 ```sh
-uci show happ-panel
+uci show vlessia
 ```
 
 | Опция | По умолчанию | Назначение |
@@ -66,18 +76,18 @@ uci show happ-panel
 Изменения применяются командой:
 
 ```sh
-uci commit happ-panel
-/root/happ-panel-apply.sh
+uci commit vlessia
+/root/vlessia-apply.sh
 ```
 
-Скрипт создания/восстановления резервной копии и лог применения: `/tmp/happ-panel-apply.log`.
+Скрипт создания/восстановления резервной копии и лог применения: `/tmp/vlessia-apply.log`.
 
 ### Корневая страница
 
 - `root_page=1`: `/www/index.html` заменяется страницей панели. На HTTP-адресе и по имени `vpn.lan` открывается панель, на HTTPS по IP — LuCI (логика задаётся страницей панели).
-- `root_page=0`: восстанавливается `/www/index.html.luci`, панель остаётся доступна по `/happ.html` и `/cgi-bin/happ-form`.
+- `root_page=0`: восстанавливается `/www/index.html.luci`, панель остаётся доступна по `/vlessia.html` и `/cgi-bin/vlessia-form`.
 
-После обновления LuCI вне панели может потребоваться повторно выполнить `/root/happ-panel-apply.sh`. Кнопка «Обновить пакеты» в панели выполняет этот скрипт автоматически.
+После обновления LuCI вне панели может потребоваться повторно выполнить `/root/vlessia-apply.sh`. Кнопка «Обновить пакеты» в панели выполняет этот скрипт автоматически.
 
 ### Патчи Re:HomeProxy
 
@@ -95,9 +105,9 @@ uci commit happ-panel
 Скрипт добавляет собственный блок в `/etc/crontabs/root`:
 
 ```text
-# BEGIN happ-panel
+# BEGIN vlessia
 ...
-# END happ-panel
+# END vlessia
 ```
 
 Остальные строки crontab сохраняются. Если раньше вы добавляли эти задачи вручную, удалите старые дубли после включения пакета.
@@ -115,11 +125,11 @@ GitHub Actions собирает `.apk` в OpenWrt SDK 25.12.6 для `mediatek/f
 Локальная сборка (Linux с OpenWrt SDK):
 
 ```sh
-cp -a Makefile files /path/to/sdk/package/happ-panel/
+cp -a Makefile files /path/to/sdk/package/vlessia/
 cd /path/to/sdk
-make package/happ-panel/compile V=s
+make package/vlessia/compile V=s
 ```
 
 ## Лицензия
 
-MIT. См. `LICENSE`. Сторонние списки `.srs` в `files/usr/share/happ-panel/resources/` распространяются на условиях их источников (Re:HomeProxy / Re-filter / allow-domains).
+MIT. См. `LICENSE`. Сторонние списки `.srs` в `files/usr/share/vlessia/resources/` распространяются на условиях их источников (Re:HomeProxy / Re-filter / allow-domains).

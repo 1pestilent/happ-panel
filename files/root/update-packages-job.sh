@@ -72,11 +72,11 @@ log "=== apk upgrade ==="
 apk upgrade >> "$LOG" 2>&1
 rc=$?
 
-if [ -x /root/happ-panel-apply.sh ]; then
-  /root/happ-panel-apply.sh >> "$LOG" 2>&1
+if [ -x /root/vlessia-apply.sh ]; then
+  /root/vlessia-apply.sh >> "$LOG" 2>&1
 else
-  if [ -f /root/happ-index.html ]; then
-    cp /root/happ-index.html /www/index.html
+  if [ -f /root/vlessia-index.html ]; then
+    cp /root/vlessia-index.html /www/index.html
     chmod 644 /www/index.html
   fi
   uci -q set uhttpd.main.redirect_https='0'

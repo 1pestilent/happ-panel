@@ -26,21 +26,21 @@ jobs:
           tar --zstd -xf /tmp/sdk.tar.zst -C /tmp
           SDK_DIR=$(find /tmp -maxdepth 1 -type d -name 'openwrt-sdk-*' | head -n 1)
           echo "SDK_DIR=$SDK_DIR"
-          mkdir -p "$SDK_DIR/package/happ-panel"
-          cp -a Makefile files "$SDK_DIR/package/happ-panel/"
+          mkdir -p "$SDK_DIR/package/vlessia"
+          cp -a Makefile files "$SDK_DIR/package/vlessia/"
           cd "$SDK_DIR"
           make defconfig
-          make package/happ-panel/compile V=s
-          find bin -name 'happ-panel*.apk' -print -exec cp {} "$GITHUB_WORKSPACE/" \;
+          make package/vlessia/compile V=s
+          find bin -name 'vlessia*.apk' -print -exec cp {} "$GITHUB_WORKSPACE/" \;
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: happ-panel-apk
-          path: happ-panel*.apk
+          name: vlessia-apk
+          path: vlessia*.apk
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: happ-panel*.apk
+          files: vlessia*.apk
