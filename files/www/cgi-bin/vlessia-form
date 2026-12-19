@@ -331,6 +331,44 @@ function page(title, body) {
     updateDialog.addEventListener('close', function () {
       if (updateFinished) window.location.reload();
     });
+    function startVpnChange(action) {
+      if (!updateDialog) return;
+      updateFinished = false;
+      updateTitle.textContent = (action === 'vpn_on') ? 'Включение VPN' : 'Отключение VPN';
+      updateDesc.textContent = 'Перезапускаем HomeProxy и применяем настройки.';
+      updateProgress.hidden = false;
+      updateLog.hidden = true;
+      updateLog.textContent = '';
+      updateState.textContent = 'Запуск…';
+      updateCloseBtn.textContent = 'Скрыть';
+      if (!updateDialog.open) updateDialog.showModal();
+      fetch('/cgi-bin/vlessia-form', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'action=' + encodeURIComponent(action) + '&format=json'
+      }).then(function (r) { return r.text(); }).then(function (t) {
+        var j = null;
+        try { j = JSON.parse(t); } catch (e) {}
+        updateProgress.hidden = true;
+        if (!j) {
+          updateState.textContent = 'Ошибка связи с панелью.';
+          updateCloseBtn.textContent = 'Закрыть';
+          return;
+        }
+        updateState.textContent = j.text || (j.ok ? 'Готово.' : 'Ошибка.');
+        updateFinished = !!j.ok;
+        updateCloseBtn.textContent = updateFinished ? 'Закрыть и обновить' : 'Закрыть';
+      }).catch(function () {
+        updateProgress.hidden = true;
+        updateState.textContent = 'Ошибка связи с панелью.';
+        updateCloseBtn.textContent = 'Закрыть';
+      });
+    }
+    var vpnToggleBtn = document.getElementById('vpnToggleBtn');
+    if (vpnToggleBtn) vpnToggleBtn.addEventListener('click', function () {
+      startVpnChange(vpnToggleBtn.getAttribute('data-action'));
+    });
     var updateVpnBtn = document.getElementById('updateVpnBtn');
     if (updateVpnBtn) updateVpnBtn.addEventListener('click', function () { startUpdateJob('vpn'); });
     var updatePackagesBtn = document.getElementById('updatePackagesBtn');
@@ -1039,12 +1077,10 @@ function finish(msg, mtype, title) {
 	let mode_title = routing_mode_title(routing_mode);
 
 	let top_actions = '<div class="top-actions">';
-	top_actions += '<form method="post" action="/cgi-bin/vlessia-form">';
 	if (hp.running)
-		top_actions += '<button class="btn danger" name="action" value="vpn_off">Отключить VPN</button>';
+		top_actions += '<button class="btn danger" type="button" id="vpnToggleBtn" data-action="vpn_off">Отключить VPN</button>';
 	else
-		top_actions += '<button class="btn" name="action" value="vpn_on">Включить VPN</button>';
-	top_actions += '</form>';
+		top_actions += '<button class="btn" type="button" id="vpnToggleBtn" data-action="vpn_on">Включить VPN</button>';
 	top_actions += '<details class="more-menu"><summary class="btn secondary more-menu-toggle">Ещё</summary><div class="more-menu-body"><form class="more-menu-form" method="post" action="/cgi-bin/vlessia-form">';
 	top_actions += '<div class="more-menu-label">Настройки</div>';
 	top_actions += '<button class="btn secondary" name="action" value="country">Страна: ' + esc(mode_title) + '</button>';
@@ -1747,17 +1783,25 @@ if (action == 'vpn_off') {
 	run('/etc/init.d/homeproxy disable >/dev/null 2>&1');
 	system('sleep 1');
 	let hp = get_hp_state();
-	if (!hp.running)
-		finish('VPN полностью отключён. Автозапуск отключён, правила прокси и DNS убраны — интернет на всех устройствах идёт напрямую, как без VPN. Чтобы вернуть VPN, нажмите «Включить VPN».', 'ok');
-	else
-		finish('Команда отключения выполнена, но служба всё ещё запущена. Проверьте статус на роутере.', 'warn');
+	if (!hp.running) {
+		let msg = 'VPN полностью отключён. Автозапуск отключён, правила прокси и DNS убраны — интернет на всех устройствах идёт напрямую, как без VPN. Чтобы вернуть VPN, нажмите «Включить VPN».';
+		if (form.format == 'json') respond_json({ ok: true, running: false, text: msg });
+		finish(msg, 'ok');
+	} else {
+		let msg = 'Команда отключения выполнена, но служба всё ещё запущена. Проверьте статус на роутере.';
+		if (form.format == 'json') respond_json({ ok: false, running: true, text: msg });
+		finish(msg, 'warn');
+	}
 	exit(0);
 }
 
 if (action == 'vpn_on') {
 	let nodes = get_nodes();
-	if (length(nodes) == 0)
-		finish('Серверы не найдены. Сначала добавьте или обновите подписку.', 'error');
+	if (length(nodes) == 0) {
+		let msg = 'Серверы не найдены. Сначала добавьте или обновите подписку.';
+		if (form.format == 'json') respond_json({ ok: false, running: false, text: msg });
+		finish(msg, 'error');
+	}
 	let main_node = get_main_node();
 	let valid = (main_node == 'urltest');
 	for (let n in nodes)
@@ -1773,10 +1817,15 @@ if (action == 'vpn_on') {
 	run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
 	wait_hp_running(10);
 	let hp = get_hp_state();
-	if (hp.running)
-		finish('VPN включён. Основной сервер: ' + node_label(nodes, main_node) + '.', 'ok');
-	else
-		finish('VPN включён в автозапуске, но служба не запустилась. Проверьте основной сервер и логи.', 'warn');
+	if (hp.running) {
+		let msg = 'VPN включён. Основной сервер: ' + node_label(nodes, main_node) + '.';
+		if (form.format == 'json') respond_json({ ok: true, running: true, text: msg });
+		finish(msg, 'ok');
+	} else {
+		let msg = 'VPN включён в автозапуске, но служба не запустилась. Проверьте основной сервер и логи.';
+		if (form.format == 'json') respond_json({ ok: false, running: false, text: msg });
+		finish(msg, 'warn');
+	}
 	exit(0);
 }
 
