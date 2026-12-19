@@ -287,3 +287,6 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:
 @media(prefers-color-scheme:dark){
   #scheduleDialog input[type=time]{background:#111418;color:#e8eaed;border-color:#3a4350}
 }
+
+
+.status-card>.status-hero:last-child{border-bottom:0}
