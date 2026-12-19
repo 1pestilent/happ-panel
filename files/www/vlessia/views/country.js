@@ -1,6 +1,6 @@
-import { esc } from '../utils.js';
-import { t, modeInfo, resultMessage } from '../i18n.js';
-import { icon, flag } from '../icons.js';
+import { esc } from '../utils.js?v=1.1.0';
+import { t, modeInfo, resultMessage } from '../i18n.js?v=1.1.0';
+import { icon, flag } from '../icons.js?v=1.1.0';
 
 export function mount(root, ctx) {
 	const state = ctx.state;

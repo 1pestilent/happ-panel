@@ -1,5 +1,5 @@
-import { esc } from '../utils.js';
-import { t, modeInfo, resultMessage } from '../i18n.js';
+import { esc } from '../utils.js?v=1.1.0';
+import { t, modeInfo, resultMessage } from '../i18n.js?v=1.1.0';
 
 function targetTitle(target) {
 	if (target === 'direct') return t('Напрямую');
