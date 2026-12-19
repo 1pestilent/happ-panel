@@ -8,6 +8,7 @@ import { connect } from 'ubus';
 const SESSION_DIR = '/tmp/vlessia-sessions';
 const SESSION_TTL = 2592000;
 let last_sub_userinfo = '';
+let form = {};
 
 function sh_quote(s) {
 	return "'" + replace(s, "'", "'\\''") + "'";
@@ -406,6 +407,22 @@ function respond(title, body) {
 
 function respond_json(obj) {
 	print('Content-Type: application/json; charset=utf-8\r\n');
+	print('Cache-Control: no-store\r\n\r\n');
+	print(sprintf('%J', obj));
+	exit(0);
+}
+
+function respond_json_login(obj, token) {
+	print('Content-Type: application/json; charset=utf-8\r\n');
+	print('Set-Cookie: vlessia_auth=' + token + '; Path=/; Max-Age=' + SESSION_TTL + '; HttpOnly; SameSite=Strict\r\n');
+	print('Cache-Control: no-store\r\n\r\n');
+	print(sprintf('%J', obj));
+	exit(0);
+}
+
+function respond_json_logout(obj) {
+	print('Content-Type: application/json; charset=utf-8\r\n');
+	print('Set-Cookie: vlessia_auth=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict\r\n');
 	print('Cache-Control: no-store\r\n\r\n');
 	print(sprintf('%J', obj));
 	exit(0);
@@ -872,6 +889,10 @@ function add_routing_rule(label, kind, target, entries) {
 }
 
 function render_routing(msg, mtype) {
+	if (form.format == 'json') {
+		let rt = mtype || 'ok';
+		respond_json({ ok: rt != 'error', type: rt, message: msg });
+	}
 	let routes = get_custom_routes();
 	let routing_mode = trim(run('uci -q get homeproxy.config.routing_mode 2>/dev/null'));
 	let mode_note = '';
@@ -936,6 +957,10 @@ function routing_mode_title(mode) {
 }
 
 function render_country(msg, mtype) {
+	if (form.format == 'json') {
+		let rt = mtype || 'ok';
+		respond_json({ ok: rt != 'error', type: rt, message: msg });
+	}
 	let current = trim(run('uci -q get homeproxy.config.routing_mode 2>/dev/null'));
 	let message = '';
 	if (length(msg))
@@ -1070,6 +1095,11 @@ function refresh_and_wait(id, old_fetched, old_attempt) {
 }
 
 function finish(msg, mtype, title) {
+	if (form.format == 'json') {
+		let rt = mtype || 'ok';
+		let rtitle = title || (rt == 'error' ? 'Ошибка' : (rt == 'warn' ? 'Внимание' : 'Готово'));
+		respond_json({ ok: rt != 'error', type: rt, title: rtitle, message: msg });
+	}
 	let nodes = get_nodes();
 	let main = get_main_node();
 	let priority_id = trim(run('uci -q get homeproxy.config.priority_node 2>/dev/null'));
@@ -1361,16 +1391,19 @@ function refresh_subscription(id, ok_prefix, fail_msg) {
 }
 
 let body = stdin.read('all') || '';
-let form = length(trim(body)) ? parse_form(body) : {};
+form = length(trim(body)) ? parse_form(body) : {};
 let action = trim(form.action || '');
 let url = trim(form.url || '');
 let token = get_cookie_token();
 let authed = session_valid(token);
 
 if (action == 'login') {
+	let want_json = (form.format == 'json');
 	let password = form.password || '';
-	if (!length(password))
+	if (!length(password)) {
+		if (want_json) respond_json({ ok: false, authed: false, message: 'Введите пароль пользователя root.' });
 		render_login('Введите пароль пользователя root.');
+	}
 	let conn = connect();
 	let session = null;
 	if (conn) {
@@ -1380,20 +1413,78 @@ if (action == 'login') {
 			session = null;
 		}
 	}
-	if (!session)
+	if (!session) {
+		if (want_json) respond_json({ ok: false, authed: false, message: 'Неверный пароль пользователя root.' });
 		render_login('Неверный пароль пользователя root.');
+	}
 	let new_token = create_session();
+	if (want_json) respond_json_login({ ok: true, authed: true }, new_token);
 	respond_login_redirect(new_token);
 	exit(0);
 }
 
 if (action == 'logout') {
 	destroy_session(token);
+	if (form.format == 'json') respond_json_logout({ ok: true });
 	respond_logout_redirect();
 	exit(0);
 }
 
+if (!length(trim(body)) && !length(action)) {
+	print('Status: 302 Found\r\n');
+	print('Location: /vlessia/\r\n');
+	print('Cache-Control: no-store\r\n\r\n');
+	exit(0);
+}
+
+if (action == 'state') {
+	if (!authed) {
+		respond_json({ ok: true, authed: false });
+	}
+	let hp = get_hp_state();
+	let nodes = get_nodes();
+	let main_node = get_main_node();
+	let main_label = (main_node == 'urltest') ? 'Автовыбор' : node_label(nodes, main_node);
+	let route_mode = trim(run('uci -q get homeproxy.config.routing_mode 2>/dev/null'));
+	let happ = get_happ_status();
+	let subs = [];
+	for (let sub in get_happ_subs()) {
+		let hs = null;
+		if (happ && type(happ.subscriptions) == 'array') {
+			for (let h in happ.subscriptions)
+				if (h && h.id == sub.id)
+					hs = h;
+		}
+		let status = null;
+		if (hs) {
+			let ft = hs.fetched_at ? format_msk_time(hs.fetched_at) : '';
+			status = {
+				cached: !!hs.cached,
+				has_error: !!hs.last_error,
+				fetched_at: hs.fetched_at || '',
+				updated_label: length(ft) ? ('обновлена: ' + ft + ' МСК') : 'ещё не обновлялась'
+			};
+		}
+		sub.status = status;
+		sub.group_hash = trim(run("printf '%s' " + sh_quote(local_sub_url(sub.id)) + " | md5sum | cut -d' ' -f1 2>/dev/null"));
+		push(subs, sub);
+	}
+	respond_json({
+		ok: true,
+		authed: true,
+		hp: { running: hp.running, enabled: hp.enabled },
+		nodes: nodes,
+		subscriptions: subs,
+		routes: get_custom_routes(),
+		mode: { id: route_mode, title: routing_mode_title(route_mode), modes: routing_modes() },
+		main_node: main_node,
+		main_label: main_label,
+		priority: get_priority()
+	});
+}
+
 if (!authed) {
+	if (form.format == 'json') respond_json({ ok: false, authed: false, message: 'Требуется вход.' });
 	if (length(trim(body)) && length(action))
 		render_login('Сессия истекла или требуется вход. Введите пароль.');
 	render_login('');
@@ -1705,6 +1796,7 @@ if (action == 'jobstatus') {
 
 if (action == 'reboot') {
 	system('(sleep 3; /sbin/reboot) >/dev/null 2>&1 &');
+	if (form.format == 'json') respond_json({ ok: true, reboot: true, message: 'Роутер перезагружается. Соединение прервётся на несколько секунд.' });
 	respond('Перезагрузка роутера',
 		'<div class="card"><p>Роутер перезагружается. Соединение прервётся на несколько секунд.</p>'
 		+ '<p class="note">После загрузки VPN запустится автоматически, если автозапуск включён. Сессия панели будет сброшена — понадобится войти заново.</p>'

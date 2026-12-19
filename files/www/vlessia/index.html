@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vlessia — панель управления VPN</title>
+<link rel="stylesheet" href="/vlessia/styles.css">
+</head>
+<body>
+<header class="brand-header">
+	<div class="brand-mark" aria-hidden="true">V</div>
+	<div class="brand-copy">
+		<h1 class="brand-title">Vlessia</h1>
+		<div class="brand-subtitle" id="brandSubtitle">панель управления VPN</div>
+	</div>
+</header>
+
+<main id="app">
+	<div class="app-loading"><div class="spinner"></div></div>
+</main>
+
+<dialog id="progressDialog" class="modal">
+	<div class="modal-body">
+		<h2 id="progressTitle">Обновление</h2>
+		<p class="note" id="progressDesc"></p>
+		<div id="progressSpinner" class="progress-spinner"><div class="spinner"></div></div>
+		<p id="progressState" aria-live="polite">Запуск…</p>
+		<pre id="progressLog" class="job-log" hidden></pre>
+		<div class="modal-actions">
+			<button class="btn secondary" type="button" id="progressCloseBtn">Скрыть</button>
+		</div>
+	</div>
+</dialog>
+
+<div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+
+<script type="module" src="/vlessia/app.js"></script>
+</body>
+</html>

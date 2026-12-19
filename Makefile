@@ -48,6 +48,11 @@ define Package/vlessia/install
 	$(INSTALL_DATA) ./files/usr/share/vlessia/resources/* $(1)/usr/share/vlessia/resources/
 	$(INSTALL_DIR) $(1)/usr/share/luci/menu.d
 	$(INSTALL_DATA) ./files/usr/share/luci/menu.d/luci-app-vlessia.json $(1)/usr/share/luci/menu.d/
+	$(INSTALL_DIR) $(1)/www/vlessia/views
+	$(INSTALL_DATA) ./files/www/vlessia/index.html $(1)/www/vlessia/
+	$(INSTALL_DATA) ./files/www/vlessia/styles.css $(1)/www/vlessia/
+	$(INSTALL_DATA) ./files/www/vlessia/*.js $(1)/www/vlessia/
+	$(INSTALL_DATA) ./files/www/vlessia/views/*.js $(1)/www/vlessia/views/
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/vlessia
 	$(INSTALL_DATA) ./files/www/luci-static/resources/view/vlessia/overview.js $(1)/www/luci-static/resources/view/vlessia/
 endef

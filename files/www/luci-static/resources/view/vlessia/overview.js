@@ -3,7 +3,7 @@
 
 return view.extend({
 	render: function() {
-		window.location.replace('/cgi-bin/vlessia-form');
+		window.location.replace('/vlessia/');
 		return E('div', { 'class': 'cbi-map' }, [
 			E('h2', {}, 'Vlessia'),
 			E('p', {}, 'Открываем панель Vlessia…')

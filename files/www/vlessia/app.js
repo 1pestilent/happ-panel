@@ -1,0 +1,129 @@
+import { api } from './api.js';
+import { toast, openProgress } from './ui.js';
+import * as dashboard from './views/dashboard.js';
+import * as country from './views/country.js';
+import * as routing from './views/routing.js';
+
+const appEl = document.getElementById('app');
+const subtitleEl = document.getElementById('brandSubtitle');
+
+let state = null;
+
+const routes = {
+	'': { title: 'панель управления VPN', view: dashboard },
+	'country': { title: 'страна', view: country },
+	'routing': { title: 'маршрутизация', view: routing }
+};
+
+function setSubtitle(text) {
+	if (subtitleEl)
+		subtitleEl.textContent = text;
+	document.title = 'Vlessia — ' + text;
+}
+
+function currentRoute() {
+	let key = location.hash.replace(/^#\/?/, '');
+	if (!routes[key])
+		key = '';
+	return key;
+}
+
+function showLogin(message = '') {
+	state = null;
+	setSubtitle('вход');
+	const error = message
+		? '<div class="msg error">' + message + '</div>'
+		: '';
+	appEl.innerHTML = '<div class="card login-card">'
+		+ '<h2>Вход в панель</h2>'
+		+ error
+		+ '<form id="loginForm" autocomplete="off">'
+		+ '<label>Пароль пользователя root'
+		+ '<input type="password" name="password" required autofocus autocomplete="current-password"></label>'
+		+ '<button class="btn" type="submit">Войти</button>'
+		+ '</form></div>';
+
+	const form = document.getElementById('loginForm');
+	form.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		const button = form.querySelector('button[type="submit"]');
+		const password = form.password.value;
+		button.disabled = true;
+		button.textContent = 'Вход…';
+		const res = await api('login', { username: 'root', password });
+		if (!res.ok) {
+			button.disabled = false;
+			button.textContent = 'Войти';
+			toast(res.message || 'Неверный пароль.', 'error');
+			return;
+		}
+		await refresh();
+	});
+}
+
+async function loadState() {
+	const res = await api('state');
+	if (res && res.authed === false) {
+		showLogin();
+		return false;
+	}
+	if (!res || !res.ok) {
+		showLogin(res && res.message ? res.message : 'Не удалось загрузить состояние панели.');
+		return false;
+	}
+	state = res;
+	return true;
+}
+
+async function refresh() {
+	if (await loadState())
+		renderRoute();
+}
+
+const ctx = {
+	get state() { return state; },
+	api,
+	async request(action, data) {
+		const res = await api(action, data);
+		if (res && res.authed === false)
+			showLogin('Сессия истекла. Войдите снова.');
+		return res;
+	},
+	refresh,
+	async logout() {
+		await api('logout');
+		showLogin();
+	},
+	navigate(path) {
+		const target = '#/' + (path || '');
+		if (location.hash === target)
+			renderRoute();
+		else
+			location.hash = target;
+	},
+	toast,
+	openProgress
+};
+
+function renderRoute() {
+	if (!state)
+		return;
+	const key = currentRoute();
+	const route = routes[key];
+	setSubtitle(route.title);
+	appEl.innerHTML = '';
+	const viewRoot = document.createElement('div');
+	viewRoot.id = 'view';
+	appEl.appendChild(viewRoot);
+	route.view.mount(viewRoot, ctx);
+}
+
+window.addEventListener('hashchange', () => {
+	if (state)
+		renderRoute();
+});
+
+(async function init() {
+	if (await loadState())
+		renderRoute();
+})();

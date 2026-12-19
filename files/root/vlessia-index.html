@@ -8,7 +8,7 @@
 (function () {
   var h = location.hostname.toLowerCase().replace(/\.$/, '');
   if (h === 'vpn.lan' || location.protocol === 'http:') {
-    location.replace('/cgi-bin/vlessia-form');
+    location.replace('/vlessia/');
   } else {
     location.replace('/cgi-bin/luci/');
   }
@@ -17,6 +17,6 @@
 <noscript><meta http-equiv="refresh" content="0; URL=/cgi-bin/luci/"></noscript>
 </head>
 <body>
-<p><a href="/cgi-bin/luci/">LuCI</a> · <a href="/cgi-bin/vlessia-form">Vlessia</a></p>
+<p><a href="/cgi-bin/luci/">LuCI</a> · <a href="/vlessia/">Vlessia</a></p>
 </body>
 </html>
