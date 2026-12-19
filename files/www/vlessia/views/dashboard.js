@@ -39,13 +39,13 @@ function subscriptionsCard(state) {
 				+ '<span class="note">' + esc(updatedLabel(sub.status)) + '</span></div></div>'
 				+ trafficHtml(sub)
 				+ '<div class="sub-actions">'
-				+ '<button class="btn secondary" type="button" data-action="refresh:' + esc(sub.id) + '">' + icon('refresh') + '<span>' + t('Обновить сервера') + '</span></button>'
+				+ '<button class="btn secondary" type="button" data-action="refresh:' + esc(sub.id) + '">' + icon('refresh') + '<span>' + t('Обновить') + '</span></button>'
 				+ '<button class="btn danger-soft" type="button" data-action="delete:' + esc(sub.id) + '">' + icon('trash') + '<span>' + t('Удалить') + '</span></button>'
 				+ '</div></div>';
 		}
 	}
 	return '<div class="card"><div class="section-head"><h2>' + t('Подписки') + '</h2><div class="sub-actions">'
-		+ '<button class="btn secondary" type="button" data-action="updatevpn">' + icon('refresh') + '<span>' + t('Обновить все сервера') + '</span></button>'
+		+ '<button class="btn secondary" type="button" data-action="updatevpn">' + icon('refresh') + '<span>' + t('Обновить все') + '</span></button>'
 		+ '<button class="btn" type="button" id="addSubBtn">' + icon('plus') + '<span>' + t('Добавить подписку') + '</span></button>'
 		+ '</div></div>' + items + '</div>';
 }
