@@ -727,6 +727,21 @@ function get_hp_state() {
 	return { running: running, enabled: enabled, raw: st };
 }
 
+function reboot_schedule_info() {
+	let raw = trim(run('uci -q get vlessia.main.schedule_reboot 2>/dev/null'));
+	if (!length(raw))
+		raw = '0 4 * * *';
+	let enabled = !(raw == 'off' || raw == '0' || raw == 'false' || raw == 'no');
+	let time = '04:00';
+	let m = match(raw, /^(\d{1,2})\s+(\d{1,2})\s+\*\s+\*\s+\*$/);
+	if (m) {
+		let minute = int(m[1]), hour = int(m[2]);
+		if (hour >= 0 && hour < 24 && minute >= 0 && minute < 60)
+			time = (hour < 10 ? '0' : '') + hour + ':' + (minute < 10 ? '0' : '') + minute;
+	}
+	return { enabled: enabled, time: time, cron: raw };
+}
+
 function wait_hp_running(secs) {
 	for (let i = 0; i < secs; i++) {
 		if (get_hp_state().running)
@@ -1449,6 +1464,7 @@ if (action == 'state') {
 		subscriptions: subs,
 		routes: get_custom_routes(),
 		mode: { id: route_mode, title: routing_mode_title(route_mode), modes: routing_modes() },
+		settings: { reboot: reboot_schedule_info() },
 		main_node: main_node,
 		main_label: main_label,
 		priority: get_priority()
@@ -1822,7 +1838,30 @@ if (action == 'autostart_on') {
 	if (hp.enabled)
 		finish('Автозапуск VPN включён. VPN будет запускаться при загрузке роутера.', 'ok');
 	else
-		finish('Не удалось включить автозапуск VPN.', 'warn');
+	finish('Не удалось включить автозапуск VPN.', 'warn');
+	exit(0);
+}
+
+if (action == 'set_reboot_schedule') {
+	let enabled = (form.enabled == '1' || form.enabled == 'true' || form.enabled == 'on' || form.enabled == 'yes');
+	let schedule = 'off';
+	let time = trim(form.time || '');
+	if (enabled) {
+		let m = match(time, /^([01]?[0-9]|2[0-3]):([0-5][0-9])$/);
+		if (!m)
+			finish('Укажите время перезагрузки в формате ЧЧ:ММ.', 'error');
+		let hour = int(m[1]), minute = int(m[2]);
+		schedule = minute + ' ' + hour + ' * * *';
+		time = (hour < 10 ? '0' : '') + hour + ':' + (minute < 10 ? '0' : '') + minute;
+	}
+	run('uci -q set vlessia.main.schedule_reboot=' + sh_quote(schedule) + ' 2>&1');
+	let out = trim(run('uci commit vlessia 2>&1'));
+	if (length(out))
+		finish('Не удалось сохранить расписание перезагрузки.', 'error');
+	run('/root/vlessia-apply.sh >/dev/null 2>&1');
+	if (enabled)
+		finish('Перезагрузка по расписанию включена: ежедневно в ' + time + '.', 'ok');
+	finish('Перезагрузка по расписанию отключена.', 'ok');
 	exit(0);
 }
 

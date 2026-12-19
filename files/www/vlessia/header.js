@@ -1,7 +1,6 @@
-import { esc } from './utils.js?v=1.1.0-7';
-import { runJob, runReboot } from './actions.js?v=1.1.0-7';
-import { icon, flag } from './icons.js?v=1.1.0-7';
-import { t, getLang, setLang, modeInfo, resultMessage } from './i18n.js?v=1.1.0-7';
+import { esc } from './utils.js?v=1.1.0-8';
+import { icon, flag } from './icons.js?v=1.1.0-8';
+import { t, getLang, setLang, modeInfo } from './i18n.js?v=1.1.0-8';
 
 const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
 	+ '<circle cx="12" cy="12" r="3"></circle>'
@@ -19,7 +18,6 @@ export function renderHeader(ctx) {
 		return;
 	}
 
-	const enabled = !!(state.hp && state.hp.enabled);
 	const mode = modeInfo(state.mode && state.mode.id, 'title') || (state.mode && state.mode.title) || '—';
 	const item = (attrs, iconName, label, extra = '') => '<button class="menu-item" type="button" '
 		+ attrs + '>' + icon(iconName) + '<span class="menu-item-label">' + label + '</span>' + extra + '</button>';
@@ -34,14 +32,9 @@ export function renderHeader(ctx) {
 	container.innerHTML = langSwitch + '<details class="more-menu header-menu">'
 		+ '<summary class="brand-gear" aria-label="' + esc(t('Настройки')) + '" title="' + esc(t('Настройки')) + '">' + GEAR + '</summary>'
 		+ '<div class="more-menu-body">'
-		+ '<div class="more-menu-label">' + t('Настройки') + '</div>'
+		+ '<div class="more-menu-label">' + t('Разделы') + '</div>'
 		+ item('data-header-nav="routing"', 'route', t('Маршрутизация'), '<span class="menu-item-value">' + esc(mode) + '</span>')
-		+ '<div class="more-menu-label">' + t('Система') + '</div>'
-		+ item('data-header-action="' + (enabled ? 'autostart_off' : 'autostart_on') + '"', 'power',
-			enabled ? t('Отключить автозапуск VPN') : t('Включить автозапуск VPN'))
-		+ item('data-header-action="reboot"', 'refresh', t('Перезагрузить'))
-		+ '<div class="more-menu-label">' + t('Обновления') + '</div>'
-		+ item('data-header-action="updatepackages"', 'package', t('Обновить пакеты'))
+		+ item('data-header-nav="settings"', 'gear', t('Настройки'))
 		+ '<div class="more-menu-label">' + t('Сессия') + '</div>'
 		+ '<button class="menu-item danger" type="button" data-header-action="logout">' + icon('logout')
 		+ '<span class="menu-item-label">' + t('Выйти') + '</span></button>'
@@ -73,23 +66,6 @@ export function renderHeader(ctx) {
 		if (action === 'logout') {
 			await ctx.logout();
 			return;
-		}
-		if (action === 'reboot') {
-			await runReboot(ctx);
-			return;
-		}
-		if (action === 'updatepackages') {
-			if (confirm(t('Обновить пакеты OpenWrt? Это может занять несколько минут.')))
-				await runJob(ctx, 'packages');
-			return;
-		}
-		if (action === 'autostart_off' || action === 'autostart_on') {
-			const res = await ctx.request(action);
-			if (res && res.authed === false)
-				return;
-			ctx.toast(resultMessage(res), res && res.ok ? 'ok' : 'error');
-			if (res && res.ok)
-				await ctx.refresh();
 		}
 	};
 }
