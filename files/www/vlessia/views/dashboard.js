@@ -1,5 +1,6 @@
 import { esc, trafficHtml, statusBadges } from '../utils.js';
 import { runJob, runVpn } from '../actions.js';
+import { icon } from '../icons.js';
 
 function modeTitle(state) {
 	return state.mode && state.mode.title || '—';
@@ -37,14 +38,14 @@ function subscriptionsCard(state) {
 				+ '<span class="note">' + esc(sub.status && sub.status.updated_label || 'ещё не обновлялась') + '</span></div></div>'
 				+ trafficHtml(sub)
 				+ '<div class="sub-actions">'
-				+ '<button class="btn" type="button" data-action="refresh:' + esc(sub.id) + '">Обновить сервера</button>'
-				+ '<button class="btn secondary" type="button" data-action="delete:' + esc(sub.id) + '">Удалить</button>'
+				+ '<button class="btn secondary" type="button" data-action="refresh:' + esc(sub.id) + '">' + icon('refresh') + '<span>Обновить сервера</span></button>'
+				+ '<button class="btn danger-soft" type="button" data-action="delete:' + esc(sub.id) + '">' + icon('trash') + '<span>Удалить</span></button>'
 				+ '</div></div>';
 		}
 	}
 	return '<div class="card"><div class="section-head"><h2>Подписки</h2><div class="sub-actions">'
-		+ '<button class="btn secondary" type="button" data-action="updatevpn">Обновить все сервера</button>'
-		+ '<button class="btn" type="button" id="addSubBtn">Добавить подписку</button>'
+		+ '<button class="btn secondary" type="button" data-action="updatevpn">' + icon('refresh') + '<span>Обновить все сервера</span></button>'
+		+ '<button class="btn" type="button" id="addSubBtn">' + icon('plus') + '<span>Добавить подписку</span></button>'
 		+ '</div></div>' + items + '</div>';
 }
 
@@ -60,9 +61,8 @@ function serverGroup(title, list, state) {
 			+ '<b>' + esc(node.label) + '</b></div>'
 			+ '<span class="note">' + esc(node.type) + ' · ' + esc(node.address) + ':' + esc(node.port) + '</span></div>'
 			+ '<div class="server-actions">'
-			+ (node.id === main ? '<span class="chip">выбран</span>' : '')
-			+ '<button class="btn" type="button" data-action="select:' + esc(node.id) + '">Выбрать</button>'
-			+ '<button class="btn secondary ping-btn" type="button" data-ping-id="' + esc(node.id) + '">Проверка</button>'
+			+ (node.id === main ? '<span class="chip">выбран</span>' : '<button class="btn" type="button" data-action="select:' + esc(node.id) + '">' + icon('check') + '<span>Выбрать</span></button>')
+			+ '<button class="btn secondary ping-btn" type="button" data-ping-id="' + esc(node.id) + '">' + icon('activity') + '<span>Проверка</span></button>'
 			+ '<span class="ping-result" id="ping-' + esc(node.id) + '"></span>'
 			+ '</div></div>';
 	}
@@ -101,7 +101,7 @@ function serversCard(state) {
 			content = '<p>Серверов нет. Добавьте или обновите подписку.</p>';
 	}
 	return '<div class="card"><div class="section-head"><h2>Доступные серверы</h2>'
-		+ '<button class="btn secondary" type="button" id="checkAllBtn">Проверить все</button></div>'
+		+ '<button class="btn secondary" type="button" id="checkAllBtn">' + icon('activity') + '<span>Проверить все</span></button></div>'
 		+ content + '<p class="note">Проверка выполняет реальный HTTP-запрос через узел — как обычный трафик через VPN.</p></div>';
 }
 

@@ -1,5 +1,6 @@
 import { esc } from './utils.js';
 import { runJob, runReboot } from './actions.js';
+import { icon } from './icons.js';
 
 const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
 	+ '<circle cx="12" cy="12" r="3"></circle>'
@@ -20,22 +21,26 @@ export function renderHeader(ctx) {
 	const running = !!(state.hp && state.hp.running);
 	const enabled = !!(state.hp && state.hp.enabled);
 	const mode = state.mode && state.mode.title || '—';
+	const item = (attrs, iconName, label, extra = '') => '<button class="menu-item" type="button" '
+		+ attrs + '>' + icon(iconName) + '<span class="menu-item-label">' + label + '</span>' + extra + '</button>';
 
 	container.innerHTML = '<details class="more-menu header-menu">'
 		+ '<summary class="brand-gear" aria-label="Настройки" title="Настройки">' + GEAR + '</summary>'
 		+ '<div class="more-menu-body">'
 		+ '<div class="more-menu-label">Настройки</div>'
-		+ '<button class="btn secondary" type="button" data-header-nav="country">Страна: ' + esc(mode) + '</button>'
-		+ '<button class="btn secondary" type="button" data-header-nav="routing">Маршрутизация</button>'
+		+ item('data-header-nav="country"', 'globe', 'Страна', '<span class="menu-item-value">' + esc(mode) + '</span>')
+		+ item('data-header-nav="routing"', 'route', 'Маршрутизация')
 		+ '<div class="more-menu-label">Система</div>'
-		+ '<button class="btn secondary" type="button" data-header-action="' + (enabled ? 'autostart_off' : 'autostart_on') + '">'
-		+ (enabled ? 'Отключить автозапуск' : 'Включить автозапуск') + '</button>'
-		+ '<button class="btn secondary" type="button" data-header-action="reboot">Перезагрузить</button>'
-		+ (running ? '<button class="btn secondary" type="button" data-header-action="checkcurrent">Проверить YouTube</button><span class="ping-result" id="headerCurrentCheck"></span>' : '')
+		+ item('data-header-action="' + (enabled ? 'autostart_off' : 'autostart_on') + '"', 'power',
+			enabled ? 'Отключить автозапуск' : 'Включить автозапуск')
+		+ item('data-header-action="reboot"', 'refresh', 'Перезагрузить')
+		+ (running ? item('data-header-action="checkcurrent"', 'play', 'Проверить YouTube')
+			+ '<span class="ping-result" id="headerCurrentCheck"></span>' : '')
 		+ '<div class="more-menu-label">Обновления</div>'
-		+ '<button class="btn secondary" type="button" data-header-action="updatepackages">Обновить пакеты</button>'
+		+ item('data-header-action="updatepackages"', 'package', 'Обновить пакеты')
 		+ '<div class="more-menu-label">Сессия</div>'
-		+ '<button class="btn secondary" type="button" data-header-action="logout">Выйти</button>'
+		+ '<button class="menu-item danger" type="button" data-header-action="logout">' + icon('logout')
+		+ '<span class="menu-item-label">Выйти</span></button>'
 		+ '</div></details>';
 
 	container.onclick = async (event) => {
