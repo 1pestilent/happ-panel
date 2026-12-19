@@ -42,6 +42,8 @@ function page(title, body) {
 		+ '@keyframes spin{to{transform:rotate(360deg)}}'
 		+ 'label{display:block;margin:10px 0;font-weight:600}'
 		+ 'input[type=password],input[type=text]{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:9px;border:1px solid #cbd5e1;font-size:1rem;margin-top:4px;font-weight:400}'
+		+ 'select,textarea{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:9px;border:1px solid #cbd5e1;font-size:1rem;margin-top:4px;font-weight:400;background:#fff;color:#1d2330}'
+		+ 'textarea{min-height:140px;resize:vertical;font-family:ui-monospace,Consolas,monospace}'
 		+ 'table{width:100%;border-collapse:collapse}td,th{padding:9px 6px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:middle}'
 		+ '.note{color:#555;font-size:.9rem}.chip{display:inline-block;padding:2px 8px;border-radius:99px;background:#dcfce7;color:#166534;font-size:.82rem;font-weight:600}'
 		+ '.msg{padding:12px 14px;border-radius:10px;margin:12px 0;font-weight:600}'
@@ -85,6 +87,7 @@ function page(title, body) {
 		+ 'dialog.modal{border:none;border-radius:14px;padding:0;max-width:560px;width:calc(100% - 32px);background:#fff;color:#1d2330;box-shadow:0 12px 40px rgba(0,0,0,.35)}'
 		+ 'dialog.modal::backdrop{background:rgba(0,0,0,.45)}.modal-body{padding:20px 22px}.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}'
 		+ '@media(prefers-color-scheme:dark){body{background:#111418;color:#e8eaed}.card{background:#1b2027;box-shadow:none}code{background:#2b3440}.note{color:#a9b1bd}a{color:#8ab4f8}.btn.secondary{background:#2b3440;color:#e8eaed}input{background:#111418;color:#e8eaed}td,th{border-color:#30363d}.chip{background:#14532d;color:#bbf7d0}.subbox{border-color:#30363d}.stat{background:#111418;border-color:#30363d}.stat-label,.stat-sub{color:#a9b1bd}.badge.on{background:#14532d;color:#bbf7d0}.badge.off{background:#450a0a;color:#fecaca}.badge.warn{background:#78350f;color:#fde68a}.sub-item{border-color:#30363d}.sub-empty{color:#a9b1bd}.ping-result{color:#a9b1bd}.ping-result.ok{color:#bbf7d0}.ping-result.warn{color:#fde68a}.ping-result.error{color:#fecaca}.traffic-bar{background:#30363d}.traffic-bar.unlimited{background:repeating-linear-gradient(45deg,#30363d,#30363d 6px,#1b2027 6px,#1b2027 12px)}.traffic-text{color:#a9b1bd}.server-group{background:#1b2027;border-color:#30363d}.server-group-head{background:#111418}.server-group-head::before{color:#a9b1bd}.server-group-count{color:#a9b1bd}.server-row{border-color:#30363d}.busy-box{background:#1b2027;color:#e8eaed}.spinner{border-color:#30363d;border-top-color:#60a5fa}.result.ok{background:#052e16;border-color:#166534;color:#bbf7d0}.result.warn{background:#451a03;border-color:#92400e;color:#fde68a}.result.error{background:#450a0a;border-color:#991b1b;color:#fecaca}dialog.modal{background:#1b2027;color:#e8eaed}}'
+		+ '@media(prefers-color-scheme:dark){select,textarea{background:#111418;color:#e8eaed}}'
 		+ '</style></head><body><h1>' + esc(title) + '</h1>' + body
 		+ '<div id="busyOverlay" class="busy-overlay" hidden role="status" aria-live="polite"><div class="busy-box"><div class="spinner"></div><div id="busyText">Выполняется…</div></div></div>'
 		+ `
@@ -124,6 +127,9 @@ function page(title, body) {
     else if (action === 'updatevpn') msg = 'Обновляем серверы…';
     else if (action === 'updatepackages') msg = 'Обновляем пакеты…';
     else if (action === 'exceptions') msg = 'Открываем исключения…';
+    else if (action === 'routing') msg = 'Открываем маршрутизацию…';
+    else if (action === 'add_routing') msg = 'Сохраняем правило…';
+    else if (action.indexOf('remove_routing:') === 0) msg = 'Удаляем правило…';
     else if (action === 'add_exception') msg = 'Сохраняем исключение…';
     else if (action.indexOf('remove_exception:') === 0) msg = 'Удаляем исключение…';
     text.textContent = msg;
@@ -660,6 +666,164 @@ function render_exceptions(msg, mtype) {
 	respond('Vlessia — исключения', body);
 }
 
+function normalize_routing_domain(s) {
+	s = replace(trim(s), /^\*\./, '');
+	return normalize_exception_domain(s);
+}
+
+function normalize_cidr_entry(s) {
+	s = trim(s);
+	if (!length(s))
+		return '';
+	s = trim(run("printf '%s' " + sh_quote(s) + " | tr 'A-Z' 'a-z'"));
+	let base = s;
+	let prefix = '';
+	let slash = index(s, '/');
+	if (slash >= 0) {
+		base = substr(s, 0, slash);
+		prefix = substr(s, slash + 1);
+	}
+	if (match(base, /^\d{1,3}(\.\d{1,3}){3}$/)) {
+		for (let p in split(base, '.'))
+			if (int(p) > 255)
+				return '';
+		if (slash >= 0) {
+			if (!match(prefix, /^\d{1,2}$/) || int(prefix) > 32)
+				return '';
+		} else {
+			prefix = '32';
+		}
+		return base + '/' + prefix;
+	}
+	if (index(base, ':') >= 0) {
+		if (!match(base, /^[0-9a-f:]+$/) || match(base, /:::/) || length(split(base, ':')) > 8)
+			return '';
+		if (slash >= 0) {
+			if (!match(prefix, /^\d{1,3}$/) || int(prefix) > 128)
+				return '';
+		} else {
+			prefix = '128';
+		}
+		return base + '/' + prefix;
+	}
+	return '';
+}
+
+function get_custom_routes() {
+	let out = [];
+	let raw = trim(run("uci -q show homeproxy 2>/dev/null | grep '=routing_rule$'"));
+	if (!length(raw))
+		return out;
+	for (let line in split(raw, '\n')) {
+		let ln = trim(line);
+		let eq = index(ln, '=');
+		if (eq < 10)
+			continue;
+		let full = substr(ln, 0, eq);
+		if (substr(full, 0, 10) != 'homeproxy.')
+			continue;
+		let id = substr(full, 10);
+		if (substr(id, 0, 11) != 'vlessia_rt_')
+			continue;
+		let label = trim(run('uci -q get homeproxy.' + id + '.label 2>/dev/null'));
+		let action = trim(run('uci -q get homeproxy.' + id + '.action 2>/dev/null')) || 'route';
+		let outbound = trim(run('uci -q get homeproxy.' + id + '.outbound 2>/dev/null'));
+		let target = 'route';
+		if (action == 'reject')
+			target = 'block';
+		else if (outbound == 'direct-out')
+			target = 'direct';
+		else if (outbound == 'main-out')
+			target = 'proxy';
+		let domains = trim(run('uci -q get homeproxy.' + id + '.domain_suffix 2>/dev/null'));
+		let ips = trim(run('uci -q get homeproxy.' + id + '.ip_cidr 2>/dev/null'));
+		let kind = '';
+		let entries = [];
+		if (length(domains)) {
+			kind = 'domain';
+			entries = split(domains, ' ');
+		} else if (length(ips)) {
+			kind = 'ip';
+			entries = split(ips, ' ');
+		}
+		if (!length(entries))
+			continue;
+		if (!length(label))
+			label = entries[0];
+		push(out, { id: id, label: label, target: target, kind: kind, entries: entries, count: length(entries) });
+	}
+	return out;
+}
+
+function add_routing_rule(label, kind, target, entries) {
+	let id = 'vlessia_rt_' + trim(run('cat /proc/sys/kernel/random/uuid 2>/dev/null | cut -c1-8'));
+	if (!match(id, /^vlessia_rt_[0-9a-f]+$/))
+		id = 'vlessia_rt_' + trim(run('date +%s'));
+	run('uci set homeproxy.' + id + '=routing_rule 2>&1');
+	run('uci set homeproxy.' + id + '.enabled=' + sh_quote('1') + ' 2>&1');
+	run('uci set homeproxy.' + id + '.label=' + sh_quote(label) + ' 2>&1');
+	run('uci set homeproxy.' + id + '.mode=' + sh_quote('default') + ' 2>&1');
+	if (target == 'block' || target == 'reject') {
+		run('uci set homeproxy.' + id + '.action=' + sh_quote('reject') + ' 2>&1');
+	} else {
+		run('uci set homeproxy.' + id + '.action=' + sh_quote('route') + ' 2>&1');
+		run('uci set homeproxy.' + id + '.outbound=' + sh_quote(target == 'direct' ? 'direct-out' : 'main-out') + ' 2>&1');
+	}
+	let field = (kind == 'ip') ? 'ip_cidr' : 'domain_suffix';
+	for (let e in entries)
+		run('uci add_list homeproxy.' + id + '.' + field + '=' + sh_quote(e) + ' 2>&1');
+	run('uci set homeproxy.config.show_advanced_rules=' + sh_quote('1') + ' 2>&1');
+	return trim(run('uci commit homeproxy 2>&1'));
+}
+
+function render_routing(msg, mtype) {
+	let routes = get_custom_routes();
+	let routing_mode = trim(run('uci -q get homeproxy.config.routing_mode 2>/dev/null'));
+	let mode_note = '';
+	if (!(routing_mode == 'proxy_banned_ru' || match(routing_mode, /^bypass_/)))
+		mode_note = '<div class="msg warn">Пользовательские правила применяются в selective-режимах Re:HomeProxy (Россия / bypass CN/IR). Сейчас режим: ' + esc(routing_mode || 'не задан') + '.</div>';
+	let message = '';
+	if (length(msg))
+		message = '<div class="msg ' + (mtype || 'ok') + '">' + esc(msg) + '</div>';
+	let body = '<div style="display:flex;justify-content:flex-end;margin-bottom:8px">'
+		+ '<a class="btn secondary" href="/cgi-bin/vlessia-form">Назад в панель</a></div>'
+		+ message + mode_note
+		+ '<div class="card"><h2>Правила маршрутизации</h2>'
+		+ '<p class="note">Списки работают как пользовательские advanced-правила Re:HomeProxy: они применяются выше встроенных RU-списков. Домены матчатся по суффиксу (example.com покрывает поддомены), IP-адреса — в формате IP или CIDR.</p>'
+		+ '<form method="post" action="/cgi-bin/vlessia-form" autocomplete="off">'
+		+ '<label>Название<input type="text" name="label" placeholder="Например, Рабочие сайты" maxlength="80"></label>'
+		+ '<label>Тип<select name="kind"><option value="domain">Домены</option><option value="ip">IP / CIDR</option></select></label>'
+		+ '<label>Направление<select name="target"><option value="direct">Напрямую (без VPN)</option><option value="proxy">Через VPN</option><option value="reject">Заблокировать</option></select></label>'
+		+ '<label>Список<textarea name="entries" rows="8" required placeholder="example.com&#10;another.example&#10;10.0.0.0/8"></textarea></label>'
+		+ '<input type="hidden" name="action" value="add_routing">'
+		+ '<button class="btn" type="submit">Добавить правило</button>'
+		+ '</form></div>'
+		+ '<div class="card"><h2>Мои правила</h2>';
+	if (!length(routes)) {
+		body += '<p class="sub-empty">Пользовательских правил пока нет.</p>';
+	} else {
+		for (let r in routes) {
+			let target_title = (r.target == 'direct') ? 'Напрямую' : ((r.target == 'proxy') ? 'Через VPN' : ((r.target == 'block') ? 'Заблокировать' : 'Маршрут'));
+			let kind_title = (r.kind == 'ip') ? 'IP/CIDR' : 'Домены';
+			let preview = '';
+			for (let i = 0; i < length(r.entries) && i < 3; i++)
+				preview += (i ? ', ' : '') + r.entries[i];
+			if (length(r.entries) > 3)
+				preview += ' …';
+			body += '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #e5e7eb;flex-wrap:wrap">'
+				+ '<div style="min-width:0;flex:1"><b>' + esc(r.label) + '</b>'
+				+ '<div class="note">' + target_title + ' · ' + kind_title + ' · ' + r.count + ' записей</div>'
+				+ '<div class="note">' + esc(preview) + '</div></div>'
+				+ '<form method="post" action="/cgi-bin/vlessia-form">'
+				+ '<input type="hidden" name="action" value="remove_routing:' + esc(r.id) + '">'
+				+ '<button class="btn secondary" type="submit">Удалить</button></form></div>';
+		}
+	}
+	body += '</div>'
+		+ '<p class="note">После изменения HomeProxy перезапускается на несколько секунд.</p>';
+	respond('Vlessia — маршрутизация', body);
+}
+
 function node_label(nodes, id) {
 	for (let n in nodes)
 		if (n.id == id)
@@ -798,6 +962,7 @@ function finish(msg, mtype, title) {
 		top_actions += '<button class="btn secondary" type="button" id="checkCurrentBtn">Проверить YouTube</button>';
 		top_actions += '<span class="ping-result" id="currentCheckResult"></span>';
 	}
+	top_actions += '<button class="btn secondary" name="action" value="routing">Маршрутизация</button>';
 	top_actions += '<button class="btn secondary" name="action" value="exceptions">Исключения</button>';
   top_actions += '<button class="btn secondary" name="action" value="logout">Выйти</button></form>';
 
@@ -1087,6 +1252,93 @@ if (!length(trim(body)))
 
 if (!length(action))
 	finish('Не указано действие.', 'error');
+
+if (action == 'routing') {
+	render_routing('', '');
+}
+
+if (action == 'add_routing') {
+	let kind = (form.kind == 'ip') ? 'ip' : 'domain';
+	let target = form.target || 'direct';
+	if (target != 'direct' && target != 'proxy' && target != 'reject')
+		target = 'direct';
+	let entries = [];
+	let seen = {};
+	for (let line in split(form.entries || '', '\n')) {
+		let raw = trim(line);
+		if (!length(raw))
+			continue;
+		let norm = (kind == 'ip') ? normalize_cidr_entry(raw) : normalize_routing_domain(raw);
+		if (!length(norm))
+			render_routing('Некорректная запись в списке: ' + raw, 'error');
+		if (!(norm in seen)) {
+			seen[norm] = true;
+			push(entries, norm);
+		}
+	}
+	if (!length(entries))
+		render_routing('Список пуст. Добавьте хотя бы одну запись.', 'error');
+	if (length(entries) > 500)
+		render_routing('Слишком большой список: максимум 500 записей.', 'error');
+	let label = trim(form.label || '');
+	if (length(label) > 80)
+		label = substr(label, 0, 80);
+	if (!length(label))
+		label = entries[0];
+
+	run('cp /etc/config/homeproxy /tmp/homeproxy-routing.bak 2>/dev/null');
+	let commit_out = add_routing_rule(label, kind, target, entries);
+	if (length(commit_out)) {
+		run('cp /tmp/homeproxy-routing.bak /etc/config/homeproxy 2>/dev/null; rm -f /tmp/homeproxy-routing.bak');
+		render_routing('Не удалось сохранить правило: ' + commit_out, 'error');
+	}
+	let hp = get_hp_state();
+	if (hp.running) {
+		run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
+		wait_hp_running(10);
+		if (!get_hp_state().running) {
+			run('cp /tmp/homeproxy-routing.bak /etc/config/homeproxy 2>/dev/null');
+			run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
+			wait_hp_running(10);
+			run('rm -f /tmp/homeproxy-routing.bak');
+			render_routing('Правило не применилось: HomeProxy не запустился. Конфигурация восстановлена.', 'error');
+		}
+	}
+	run('rm -f /tmp/homeproxy-routing.bak');
+	render_routing('Правило «' + label + '» добавлено.', 'ok');
+}
+
+if (match(action, /^remove_routing:/)) {
+	let id = substr(action, index(action, ':') + 1);
+	let found = false;
+	for (let r in get_custom_routes())
+		if (r.id == id)
+			found = true;
+	if (!found || !match(id, /^vlessia_rt_[A-Za-z0-9_]+$/))
+		render_routing('Правило не найдено. Обновите страницу.', 'error');
+
+	run('cp /etc/config/homeproxy /tmp/homeproxy-routing.bak 2>/dev/null');
+	run('uci -q delete homeproxy.' + id + ' 2>/dev/null');
+	let commit_out = trim(run('uci commit homeproxy 2>&1'));
+	if (length(commit_out)) {
+		run('cp /tmp/homeproxy-routing.bak /etc/config/homeproxy 2>/dev/null; rm -f /tmp/homeproxy-routing.bak');
+		render_routing('Не удалось удалить правило: ' + commit_out, 'error');
+	}
+	let hp = get_hp_state();
+	if (hp.running) {
+		run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
+		wait_hp_running(10);
+		if (!get_hp_state().running) {
+			run('cp /tmp/homeproxy-routing.bak /etc/config/homeproxy 2>/dev/null');
+			run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
+			wait_hp_running(10);
+			run('rm -f /tmp/homeproxy-routing.bak');
+			render_routing('Не удалось применить удаление: HomeProxy не запустился. Конфигурация восстановлена.', 'error');
+		}
+	}
+	run('rm -f /tmp/homeproxy-routing.bak');
+	render_routing('Правило удалено.', 'ok');
+}
 
 if (action == 'exceptions') {
 	render_exceptions('', '');
