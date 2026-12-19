@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 const API_URL = '/cgi-bin/vlessia-form';
 
 export async function api(action, data = {}) {
@@ -17,13 +19,13 @@ export async function api(action, data = {}) {
 			body
 		});
 	} catch (error) {
-		return { ok: false, network: true, message: 'Нет связи с роутером.' };
+		return { ok: false, network: true, message: t('Нет связи с роутером.') };
 	}
 
 	const text = await response.text();
 	try {
 		return JSON.parse(text);
 	} catch (error) {
-		return { ok: false, message: 'Некорректный ответ сервера.' };
+		return { ok: false, message: t('Некорректный ответ сервера.') };
 	}
 }

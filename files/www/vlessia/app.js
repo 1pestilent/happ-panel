@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { toast, openProgress } from './ui.js';
 import { renderHeader } from './header.js';
+import { t, getLang } from './i18n.js';
 import * as dashboard from './views/dashboard.js';
 import * as country from './views/country.js';
 import * as routing from './views/routing.js';
@@ -37,17 +38,17 @@ function showLogin(message = '') {
 	const status = document.getElementById('headerStatus');
 	if (status)
 		status.innerHTML = '';
-	setSubtitle('вход');
+	setSubtitle(t('вход'));
 	const error = message
 		? '<div class="msg error">' + message + '</div>'
 		: '';
 	appEl.innerHTML = '<div class="card login-card">'
-		+ '<h2>Вход в панель</h2>'
+		+ '<h2>' + t('Вход в панель') + '</h2>'
 		+ error
 		+ '<form id="loginForm" autocomplete="off">'
-		+ '<label>Пароль пользователя root'
+		+ '<label>' + t('Пароль пользователя root')
 		+ '<input type="password" name="password" required autofocus autocomplete="current-password"></label>'
-		+ '<button class="btn" type="submit">Войти</button>'
+		+ '<button class="btn" type="submit">' + t('Войти') + '</button>'
 		+ '</form></div>';
 
 	const form = document.getElementById('loginForm');
@@ -56,12 +57,12 @@ function showLogin(message = '') {
 		const button = form.querySelector('button[type="submit"]');
 		const password = form.password.value;
 		button.disabled = true;
-		button.textContent = 'Вход…';
+		button.textContent = t('Вход…');
 		const res = await api('login', { username: 'root', password });
 		if (!res.ok) {
 			button.disabled = false;
-			button.textContent = 'Войти';
-			toast(res.message || 'Неверный пароль.', 'error');
+			button.textContent = t('Войти');
+			toast(getLang() === 'ru' && res.message ? res.message : t('Неверный пароль.'), 'error');
 			return;
 		}
 		await refresh();
@@ -75,7 +76,7 @@ async function loadState() {
 		return false;
 	}
 	if (!res || !res.ok) {
-		showLogin(res && res.message ? res.message : 'Не удалось загрузить состояние панели.');
+		showLogin(res && res.message ? res.message : t('Не удалось загрузить состояние панели.'));
 		return false;
 	}
 	state = res;
@@ -95,10 +96,11 @@ const ctx = {
 	async request(action, data) {
 		const res = await api(action, data);
 		if (res && res.authed === false)
-			showLogin('Сессия истекла. Войдите снова.');
+			showLogin(t('Сессия истекла. Войдите снова.'));
 		return res;
 	},
 	refresh,
+	rerender,
 	async logout() {
 		await api('logout');
 		showLogin();
@@ -119,7 +121,7 @@ function renderRoute() {
 		return;
 	const key = currentRoute();
 	const route = routes[key];
-	setSubtitle(route.title);
+	setSubtitle(t(route.title));
 	appEl.innerHTML = '';
 	const headerStatus = document.getElementById('headerStatus');
 	if (headerStatus)
@@ -128,6 +130,13 @@ function renderRoute() {
 	viewRoot.id = 'view';
 	appEl.appendChild(viewRoot);
 	route.view.mount(viewRoot, ctx);
+}
+
+function rerender() {
+	if (!state)
+		return;
+	renderHeader(ctx);
+	renderRoute();
 }
 
 window.addEventListener('hashchange', () => {

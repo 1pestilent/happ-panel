@@ -1,13 +1,14 @@
+import { t } from './i18n.js';
+
 function jobLabel(state) {
-	if (state === '' || state === 'running') return 'Выполняется…';
-	if (state === 'done') return 'Готово.';
-	return 'Ошибка.';
+	if (state === '' || state === 'running') return t('Выполняется…');
+	if (state === 'done') return t('Готово.');
+	return t('Ошибка.');
 }
 
 export async function runVpn(ctx, action) {
 	const progress = ctx.openProgress({
-		title: action === 'vpn_on' ? 'Включение VPN' : 'Отключение VPN',
-		desc: 'Перезапускаем HomeProxy и применяем настройки.'
+		title: action === 'vpn_on' ? t('Включение VPN') : t('Отключение VPN')
 	});
 	const res = await ctx.request(action);
 	if (res && res.authed === false) {
@@ -15,19 +16,18 @@ export async function runVpn(ctx, action) {
 		return;
 	}
 	if (!res || !res.ok) {
-		ctx.toast('Не удалось изменить состояние VPN.', 'error');
-		progress.finish('Ошибка.', false);
+		ctx.toast(t('Не удалось изменить состояние VPN.'), 'error');
+		progress.finish(t('Ошибка.'), false);
 		return;
 	}
-	progress.finish('Готово.', true);
+	progress.finish(t('Готово.'), true);
 	progress.onClose = () => ctx.refresh();
 }
 
 export async function runJob(ctx, kind) {
 	const isVpn = kind === 'vpn';
 	const progress = ctx.openProgress({
-		title: isVpn ? 'Обновление серверов' : 'Обновление пакетов',
-		desc: isVpn ? 'Обновляются все VPN-подписки и серверы.' : 'Обновляются пакеты OpenWrt. Загрузки идут в RAM, перед установкой проверяется свободное место.'
+		title: isVpn ? t('Обновление серверов') : t('Обновление пакетов')
 	});
 	const res = await ctx.request(isVpn ? 'updatevpn' : 'updatepackages');
 	if (res && res.authed === false) {
@@ -35,8 +35,8 @@ export async function runJob(ctx, kind) {
 		return;
 	}
 	if (!res || !res.ok) {
-		ctx.toast('Не удалось запустить обновление.', 'error');
-		progress.finish('Ошибка.', false);
+		ctx.toast(t('Не удалось запустить обновление.'), 'error');
+		progress.finish(t('Ошибка.'), false);
 		return;
 	}
 
@@ -55,8 +55,8 @@ export async function runJob(ctx, kind) {
 		} else {
 			const ok = current === 'done';
 			if (!ok)
-				ctx.toast('Обновление завершилось с ошибкой.', 'error');
-			progress.finish(ok ? 'Готово.' : 'Ошибка.', ok);
+				ctx.toast(t('Обновление завершилось с ошибкой.'), 'error');
+			progress.finish(ok ? t('Готово.') : t('Ошибка.'), ok);
 			if (ok)
 				progress.onClose = () => ctx.refresh();
 		}
@@ -65,11 +65,10 @@ export async function runJob(ctx, kind) {
 }
 
 export async function runReboot(ctx) {
-	if (!confirm('Перезагрузить роутер? Интернет и VPN временно отключатся.'))
+	if (!confirm(t('Перезагрузить роутер? Интернет и VPN временно отключатся.')))
 		return;
 	const progress = ctx.openProgress({
-		title: 'Перезагрузка роутера',
-		desc: 'Роутер перезагружается. Ожидание загрузки…'
+		title: t('Перезагрузка роутера')
 	});
 	const res = await ctx.request('reboot');
 	if (res && res.authed === false) {
@@ -77,23 +76,23 @@ export async function runReboot(ctx) {
 		return;
 	}
 	if (!res || !res.ok) {
-		ctx.toast('Не удалось перезагрузить роутер.', 'error');
-		progress.finish('Ошибка.', false);
+		ctx.toast(t('Не удалось перезагрузить роутер.'), 'error');
+		progress.finish(t('Ошибка.'), false);
 		return;
 	}
-	progress.setText(res.message || 'Ожидание загрузки…');
+	progress.setText(t('Ожидание загрузки…'));
 	let attempts = 0;
 	const timer = setInterval(async () => {
 		attempts++;
 		const check = await ctx.api('state');
 		if (check && check.ok) {
 			clearInterval(timer);
-			progress.finish('Готово.', true);
+			progress.finish(t('Готово.'), true);
 			progress.onClose = () => window.location.reload();
 		} else if (attempts >= 40) {
 			clearInterval(timer);
-			ctx.toast('Роутер всё ещё недоступен.', 'error');
-			progress.finish('Ошибка.', false);
+			ctx.toast(t('Роутер всё ещё недоступен.'), 'error');
+			progress.finish(t('Ошибка.'), false);
 		}
 	}, 3000);
 }

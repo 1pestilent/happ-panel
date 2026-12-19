@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 let toastTimer = null;
 let activeProgress = null;
 
@@ -23,7 +25,7 @@ export function openProgress({ title, desc }) {
 	const stateEl = document.getElementById('progressState');
 
 	titleEl.textContent = title || '';
-	stateEl.textContent = 'Выполняется…';
+	stateEl.textContent = t('Выполняется…');
 	spinner.hidden = false;
 	let closeTimer = null;
 
@@ -33,7 +35,7 @@ export function openProgress({ title, desc }) {
 		showLog() {},
 		finish(text, ok) {
 			spinner.hidden = true;
-			stateEl.textContent = text || (ok ? 'Готово.' : 'Ошибка.');
+			stateEl.textContent = text || (ok ? t('Готово.') : t('Ошибка.'));
 			if (closeTimer)
 				clearTimeout(closeTimer);
 			closeTimer = setTimeout(() => {

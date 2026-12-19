@@ -1,6 +1,7 @@
 import { esc } from './utils.js';
 import { runJob, runReboot } from './actions.js';
-import { icon } from './icons.js';
+import { icon, flag } from './icons.js';
+import { t, getLang, setLang, modeInfo, resultMessage } from './i18n.js';
 
 const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
 	+ '<circle cx="12" cy="12" r="3"></circle>'
@@ -19,28 +20,44 @@ export function renderHeader(ctx) {
 	}
 
 	const enabled = !!(state.hp && state.hp.enabled);
-	const mode = state.mode && state.mode.title || '—';
+	const mode = modeInfo(state.mode && state.mode.id, 'title') || (state.mode && state.mode.title) || '—';
 	const item = (attrs, iconName, label, extra = '') => '<button class="menu-item" type="button" '
 		+ attrs + '>' + icon(iconName) + '<span class="menu-item-label">' + label + '</span>' + extra + '</button>';
+	const currentLang = getLang();
+	const langSwitch = '<div class="lang-switch" role="group" aria-label="' + esc(t('Язык')) + '">'
+		+ '<button class="lang-btn' + (currentLang === 'ru' ? ' active' : '') + '" type="button" data-lang="ru" title="' + esc(t('Русский')) + '" aria-label="' + esc(t('Русский')) + '">'
+		+ flag('ru') + '<span class="lang-code">RU</span></button>'
+		+ '<button class="lang-btn' + (currentLang === 'en' ? ' active' : '') + '" type="button" data-lang="en" title="' + esc(t('English')) + '" aria-label="' + esc(t('English')) + '">'
+		+ flag('en') + '<span class="lang-code">EN</span></button>'
+		+ '</div>';
 
-	container.innerHTML = '<details class="more-menu header-menu">'
-		+ '<summary class="brand-gear" aria-label="Настройки" title="Настройки">' + GEAR + '</summary>'
+	container.innerHTML = langSwitch + '<details class="more-menu header-menu">'
+		+ '<summary class="brand-gear" aria-label="' + esc(t('Настройки')) + '" title="' + esc(t('Настройки')) + '">' + GEAR + '</summary>'
 		+ '<div class="more-menu-body">'
-		+ '<div class="more-menu-label">Настройки</div>'
-		+ item('data-header-nav="country"', 'globe', 'Страна', '<span class="menu-item-value">' + esc(mode) + '</span>')
-		+ item('data-header-nav="routing"', 'route', 'Маршрутизация')
-		+ '<div class="more-menu-label">Система</div>'
+		+ '<div class="more-menu-label">' + t('Настройки') + '</div>'
+		+ item('data-header-nav="country"', 'globe', t('Страна'), '<span class="menu-item-value">' + esc(mode) + '</span>')
+		+ item('data-header-nav="routing"', 'route', t('Маршрутизация'))
+		+ '<div class="more-menu-label">' + t('Система') + '</div>'
 		+ item('data-header-action="' + (enabled ? 'autostart_off' : 'autostart_on') + '"', 'power',
-			enabled ? 'Отключить автозапуск' : 'Включить автозапуск')
-		+ item('data-header-action="reboot"', 'refresh', 'Перезагрузить')
-		+ '<div class="more-menu-label">Обновления</div>'
-		+ item('data-header-action="updatepackages"', 'package', 'Обновить пакеты')
-		+ '<div class="more-menu-label">Сессия</div>'
+			enabled ? t('Отключить автозапуск') : t('Включить автозапуск'))
+		+ item('data-header-action="reboot"', 'refresh', t('Перезагрузить'))
+		+ '<div class="more-menu-label">' + t('Обновления') + '</div>'
+		+ item('data-header-action="updatepackages"', 'package', t('Обновить пакеты'))
+		+ '<div class="more-menu-label">' + t('Сессия') + '</div>'
 		+ '<button class="menu-item danger" type="button" data-header-action="logout">' + icon('logout')
-		+ '<span class="menu-item-label">Выйти</span></button>'
+		+ '<span class="menu-item-label">' + t('Выйти') + '</span></button>'
 		+ '</div></details>';
 
 	container.onclick = async (event) => {
+		const langButton = event.target.closest('[data-lang]');
+		if (langButton) {
+			const next = langButton.getAttribute('data-lang');
+			if (next !== getLang()) {
+				setLang(next);
+				ctx.rerender();
+			}
+			return;
+		}
 		const nav = event.target.closest('[data-header-nav]');
 		if (nav) {
 			const menu = container.querySelector('details');
@@ -63,7 +80,7 @@ export function renderHeader(ctx) {
 			return;
 		}
 		if (action === 'updatepackages') {
-			if (confirm('Обновить пакеты OpenWrt? Это может занять несколько минут.'))
+			if (confirm(t('Обновить пакеты OpenWrt? Это может занять несколько минут.')))
 				await runJob(ctx, 'packages');
 			return;
 		}
@@ -71,7 +88,7 @@ export function renderHeader(ctx) {
 			const res = await ctx.request(action);
 			if (res && res.authed === false)
 				return;
-			ctx.toast(res && res.message ? res.message : (res && res.ok ? 'Готово.' : 'Ошибка.'), res && res.ok ? 'ok' : 'error');
+			ctx.toast(resultMessage(res), res && res.ok ? 'ok' : 'error');
 			if (res && res.ok)
 				await ctx.refresh();
 		}

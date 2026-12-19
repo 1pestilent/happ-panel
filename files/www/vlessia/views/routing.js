@@ -1,14 +1,15 @@
 import { esc } from '../utils.js';
+import { t, modeInfo, resultMessage } from '../i18n.js';
 
 function targetTitle(target) {
-	if (target === 'direct') return 'Напрямую';
-	if (target === 'proxy') return 'Через VPN';
-	if (target === 'block') return 'Заблокировать';
-	return 'Маршрут';
+	if (target === 'direct') return t('Напрямую');
+	if (target === 'proxy') return t('Через VPN');
+	if (target === 'block') return t('Заблокировать');
+	return t('Маршрут');
 }
 
 function kindTitle(kind) {
-	return kind === 'ip' ? 'IP/CIDR' : 'Домены';
+	return kind === 'ip' ? 'IP/CIDR' : t('Домены');
 }
 
 export function mount(root, ctx) {
@@ -16,37 +17,38 @@ export function mount(root, ctx) {
 	const routes = state.routes || [];
 	const mode = state.mode && state.mode.id || '';
 	const selective = mode === 'proxy_banned_ru' || mode === 'bypass_cn' || mode === 'bypass_ir';
+	const modeTitle = modeInfo(mode, 'title') || (state.mode && state.mode.title) || t('не задан');
 
 	let routeHtml = '';
 	if (!routes.length) {
-		routeHtml = '<p class="sub-empty">Пользовательских правил пока нет.</p>';
+		routeHtml = '<p class="sub-empty">' + t('Пользовательских правил пока нет.') + '</p>';
 	} else {
 		for (const r of routes) {
 			const entries = r.entries || [];
 			const preview = entries.slice(0, 3).join(', ') + (entries.length > 3 ? ' …' : '');
 			routeHtml += '<div class="route-item"><div class="route-main"><b>' + esc(r.label) + '</b>'
 				+ '<div class="note">' + esc(targetTitle(r.target)) + ' · ' + esc(kindTitle(r.kind))
-				+ ' · ' + entries.length + ' записей</div>'
+				+ ' · ' + entries.length + ' ' + t('записей') + '</div>'
 				+ '<div class="note">' + esc(preview) + '</div></div>'
-				+ '<button class="btn secondary" type="button" data-remove-route="' + esc(r.id) + '">Удалить</button></div>';
+				+ '<button class="btn danger-soft" type="button" data-remove-route="' + esc(r.id) + '">' + t('Удалить') + '</button></div>';
 		}
 	}
 
 	root.innerHTML = '<div class="view-head">'
-		+ '<button class="btn secondary small" type="button" id="backBtn">← Назад в панель</button>'
-		+ '<h2>Правила маршрутизации</h2></div>'
-		+ (selective ? '' : '<div class="msg warn">Пользовательские правила применяются в selective-режимах (Россия / Китай / Иран). Сейчас режим: ' + esc(state.mode && state.mode.title || 'не задан') + '.</div>')
-		+ '<div class="card"><h2>Добавить правило</h2>'
-		+ '<p class="note">Списки работают как пользовательские advanced-правила Re:HomeProxy и имеют приоритет над встроенными списками. Домены матчатся по суффиксу; IP можно указывать без маски.</p>'
+		+ '<button class="btn secondary small" type="button" id="backBtn">' + t('← Назад в панель') + '</button>'
+		+ '<h2>' + t('Правила маршрутизации') + '</h2></div>'
+		+ (selective ? '' : '<div class="msg warn">' + t('Пользовательские правила применяются в selective-режимах (Россия / Китай / Иран). Сейчас режим: {mode}.', { mode: modeTitle }) + '</div>')
+		+ '<div class="card"><h2>' + t('Добавить правило') + '</h2>'
+		+ '<p class="note">' + t('Списки работают как пользовательские advanced-правила Re:HomeProxy и имеют приоритет над встроенными списками. Домены матчатся по суффиксу; IP можно указывать без маски.') + '</p>'
 		+ '<form id="routeForm" autocomplete="off">'
-		+ '<label>Название<input type="text" name="label" maxlength="80" placeholder="Например, Мои сайты"></label>'
-		+ '<label>Тип<select name="kind"><option value="domain">Домены</option><option value="ip">IP / CIDR</option></select></label>'
-		+ '<label>Направление<select name="target"><option value="direct">Напрямую (без VPN)</option><option value="proxy">Через VPN</option><option value="reject">Заблокировать</option></select></label>'
-		+ '<label>Список<textarea name="entries" rows="8" required placeholder="example.com&#10;another.example&#10;10.0.0.0/8"></textarea></label>'
-		+ '<button class="btn" type="submit">Добавить правило</button>'
+		+ '<label>' + t('Название') + '<input type="text" name="label" maxlength="80" placeholder="' + t('Например, Мои сайты') + '"></label>'
+		+ '<label>' + t('Тип') + '<select name="kind"><option value="domain">' + t('Домены') + '</option><option value="ip">IP / CIDR</option></select></label>'
+		+ '<label>' + t('Направление') + '<select name="target"><option value="direct">' + t('Напрямую (без VPN)') + '</option><option value="proxy">' + t('Через VPN') + '</option><option value="reject">' + t('Заблокировать') + '</option></select></label>'
+		+ '<label>' + t('Список') + '<textarea name="entries" rows="8" required placeholder="example.com&#10;another.example&#10;10.0.0.0/8"></textarea></label>'
+		+ '<button class="btn" type="submit">' + t('Добавить правило') + '</button>'
 		+ '</form></div>'
-		+ '<div class="card"><h2>Мои правила</h2>' + routeHtml + '</div>'
-		+ '<p class="note">После изменения HomeProxy перезапускается на несколько секунд.</p>';
+		+ '<div class="card"><h2>' + t('Мои правила') + '</h2>' + routeHtml + '</div>'
+		+ '<p class="note">' + t('После изменения HomeProxy перезапускается на несколько секунд.') + '</p>';
 
 	root.querySelector('#backBtn').addEventListener('click', () => ctx.navigate(''));
 
@@ -64,7 +66,7 @@ export function mount(root, ctx) {
 		button.disabled = false;
 		if (res && res.authed === false)
 			return;
-		ctx.toast(res && res.message ? res.message : (res && res.ok ? 'Правило добавлено.' : 'Не удалось добавить правило.'), res && res.ok ? 'ok' : 'error');
+		ctx.toast(resultMessage(res), res && res.ok ? 'ok' : 'error');
 		if (res && res.ok)
 			await ctx.refresh();
 	});
@@ -74,13 +76,13 @@ export function mount(root, ctx) {
 		if (!button)
 			return;
 		const id = button.getAttribute('data-remove-route');
-		if (!confirm('Удалить правило?'))
+		if (!confirm(t('Удалить правило?')))
 			return;
 		button.disabled = true;
 		const res = await ctx.request('remove_routing:' + id);
 		if (res && res.authed === false)
 			return;
-		ctx.toast(res && res.message ? res.message : (res && res.ok ? 'Правило удалено.' : 'Не удалось удалить правило.'), res && res.ok ? 'ok' : 'error');
+		ctx.toast(resultMessage(res), res && res.ok ? 'ok' : 'error');
 		if (res && res.ok)
 			await ctx.refresh();
 	});

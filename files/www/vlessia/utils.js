@@ -1,3 +1,5 @@
+import { t, getLang } from './i18n.js';
+
 export function esc(value) {
 	return String(value == null ? '' : value)
 		.replace(/&/g, '&amp;')
@@ -28,10 +30,10 @@ export function parseUserinfo(str) {
 
 export function fmtBytes(n) {
 	n = Number(n) || 0;
-	if (n >= 1000000000) return (n / 1000000000).toFixed(1) + ' ГБ';
-	if (n >= 1000000) return (n / 1000000).toFixed(1) + ' МБ';
-	if (n >= 1000) return Math.round(n / 1000) + ' КБ';
-	return Math.round(n) + ' Б';
+	if (n >= 1000000000) return (n / 1000000000).toFixed(1) + ' ' + t('ГБ');
+	if (n >= 1000000) return (n / 1000000).toFixed(1) + ' ' + t('МБ');
+	if (n >= 1000) return Math.round(n / 1000) + ' ' + t('КБ');
+	return Math.round(n) + ' ' + t('Б');
 }
 
 export function trafficHtml(sub) {
@@ -48,21 +50,37 @@ export function trafficHtml(sub) {
 			+ '<span class="traffic-text">' + esc(text) + '</span></div>';
 	}
 	return '<div class="traffic"><div class="traffic-bar unlimited"></div>'
-		+ '<span class="traffic-text">' + esc('безлимит · ' + fmtBytes(ui.used)) + '</span></div>';
+		+ '<span class="traffic-text">' + esc(t('безлимит') + ' · ' + fmtBytes(ui.used)) + '</span></div>';
 }
 
 export function statusBadges(sub) {
 	let html = '';
 	const s = sub && sub.status;
 	if (!s)
-		html = '<span class="badge warn">не загружена</span>';
+		html = '<span class="badge warn">' + t('не загружена') + '</span>';
 	else if (s.cached && s.has_error)
-		html = '<span class="badge warn">ошибка обновления</span>';
+		html = '<span class="badge warn">' + t('ошибка обновления') + '</span>';
 	else if (s.has_error)
-		html = '<span class="badge off">ошибка загрузки</span>';
+		html = '<span class="badge off">' + t('ошибка загрузки') + '</span>';
 	else if (!s.cached)
-		html = '<span class="badge warn">не загружена</span>';
+		html = '<span class="badge warn">' + t('не загружена') + '</span>';
 	if (sub && !sub.enabled)
-		html += ' <span class="badge off">выключена</span>';
+		html += ' <span class="badge off">' + t('выключена') + '</span>';
 	return html;
+}
+
+export function updatedLabel(status) {
+	if (!status || !status.fetched_at)
+		return t('ещё не обновлялась');
+	if (getLang() === 'ru' && status.updated_label)
+		return status.updated_label;
+	const date = new Date(status.fetched_at);
+	if (isNaN(date.getTime()))
+		return status.updated_label || t('ещё не обновлялась');
+	const time = new Intl.DateTimeFormat('en-GB', {
+		day: '2-digit', month: '2-digit', year: 'numeric',
+		hour: '2-digit', minute: '2-digit', hour12: false,
+		timeZone: 'Europe/Moscow'
+	}).format(date);
+	return t('обновлена: {time} МСК', { time });
 }

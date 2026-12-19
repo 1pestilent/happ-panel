@@ -29,8 +29,8 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:
 
 
 .brand-copy{flex:1}
-#headerActions{display:flex;align-items:center}
-.header-menu{position:relative;margin-left:auto}
+#headerActions{display:flex;align-items:center;gap:6px;margin-left:auto}
+.header-menu{position:relative}
 .brand-gear{width:42px;height:42px;border-radius:13px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;list-style:none;margin:0;padding:0;transition:background .15s,border-color .15s}
 .brand-gear:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35)}
 .brand-gear::-webkit-details-marker{display:none}
@@ -157,3 +157,13 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:
 
 .server-actions .server-choice{box-sizing:border-box;width:112px;min-width:112px;height:36px;padding:0 12px;font-size:.92rem;line-height:1.1;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .server-actions .chip.server-choice{border:1px solid transparent}
+
+
+.lang-switch{display:flex;align-items:center;gap:3px;padding:3px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+.lang-btn{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:9px;background:transparent;color:rgba(255,255,255,.72);font-family:inherit;font-size:.7rem;font-weight:800;letter-spacing:.02em;line-height:1;padding:5px 6px;cursor:pointer;transition:background .15s,color .15s}
+.lang-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+.lang-btn.active{background:rgba(255,255,255,.17);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.lang-btn:focus-visible{outline:2px solid rgba(147,197,253,.75);outline-offset:1px}
+.lang-flag{width:18px;height:12px;border-radius:2px;display:block;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.lang-code{line-height:1}
+@media(max-width:600px){.lang-code{display:none}.lang-btn{padding:5px 4px}}

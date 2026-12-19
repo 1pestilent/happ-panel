@@ -1,28 +1,29 @@
-import { esc, trafficHtml, statusBadges } from '../utils.js';
+import { esc, trafficHtml, statusBadges, updatedLabel } from '../utils.js';
 import { runJob, runVpn } from '../actions.js';
 import { icon } from '../icons.js';
+import { t, modeInfo, resultMessage } from '../i18n.js';
 
 function modeTitle(state) {
-	return state.mode && state.mode.title || '—';
+	return modeInfo(state.mode && state.mode.id, 'title') || (state.mode && state.mode.title) || '—';
 }
 
 function statusCard(state) {
 	const running = !!(state.hp && state.hp.running);
-	const server = running ? (state.main_label || '—') : 'Подключение выключено';
+	const server = running ? (state.main_label || '—') : t('Подключение выключено');
 	return '<div class="status-card"><div class="status-hero ' + (running ? 'on' : 'off') + '">'
 		+ '<div class="status-dot"></div>'
 		+ '<div class="status-copy"><div class="status-eyebrow">VPN</div>'
-		+ '<div class="status-title">' + (running ? 'Включён' : 'Выключен') + '</div>'
+		+ '<div class="status-title">' + (running ? t('Включён') : t('Выключен')) + '</div>'
 		+ '<div class="status-sub">' + esc(server) + '</div></div>'
 		+ '<button class="btn status-vpn-btn ' + (running ? 'is-stop' : 'is-start') + '" type="button" id="vpnToggleBtn" data-vpn="' + (running ? 'vpn_off' : 'vpn_on') + '">'
 		+ '<svg class="vpn-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"></path><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path></svg>'
-		+ '<span>' + (running ? 'Отключить VPN' : 'Включить VPN') + '</span></button></div>'
+		+ '<span>' + (running ? t('Отключить VPN') : t('Включить VPN')) + '</span></button></div>'
 		+ '<div class="status-grid status-grid-inner">'
-		+ '<div class="stat"><div class="stat-label">Серверов</div><div class="stat-value">' + (state.nodes || []).length + '</div></div>'
-		+ '<div class="stat"><div class="stat-label">Подписок</div><div class="stat-value">' + (state.subscriptions || []).length + '</div></div>'
-		+ '<div class="stat"><div class="stat-label">Режим</div><div class="stat-value">' + esc(modeTitle(state)) + '</div></div>'
-		+ '<div class="stat"><div class="stat-label">Автозапуск</div><div class="stat-value">'
-		+ (state.hp && state.hp.enabled ? '<span class="badge on">Включён</span>' : '<span class="badge off">Выключен</span>')
+		+ '<div class="stat"><div class="stat-label">' + t('Серверов') + '</div><div class="stat-value">' + (state.nodes || []).length + '</div></div>'
+		+ '<div class="stat"><div class="stat-label">' + t('Подписок') + '</div><div class="stat-value">' + (state.subscriptions || []).length + '</div></div>'
+		+ '<div class="stat"><div class="stat-label">' + t('Режим') + '</div><div class="stat-value">' + esc(modeTitle(state)) + '</div></div>'
+		+ '<div class="stat"><div class="stat-label">' + t('Автозапуск') + '</div><div class="stat-value">'
+		+ (state.hp && state.hp.enabled ? '<span class="badge on">' + t('Включён') + '</span>' : '<span class="badge off">' + t('Выключен') + '</span>')
 		+ '</div></div></div></div>';
 }
 
@@ -30,22 +31,22 @@ function subscriptionsCard(state) {
 	const subs = state.subscriptions || [];
 	let items = '';
 	if (!subs.length) {
-		items = '<p class="sub-empty">Подписок пока нет. Добавьте первую — она появится здесь.</p>';
+		items = '<p class="sub-empty">' + t('Подписок пока нет. Добавьте первую — она появится здесь.') + '</p>';
 	} else {
 		for (const sub of subs) {
 			items += '<div class="sub-item"><div class="sub-main"><div class="sub-name">' + esc(sub.name) + '</div>'
 				+ '<div class="sub-meta">' + statusBadges(sub)
-				+ '<span class="note">' + esc(sub.status && sub.status.updated_label || 'ещё не обновлялась') + '</span></div></div>'
+				+ '<span class="note">' + esc(updatedLabel(sub.status)) + '</span></div></div>'
 				+ trafficHtml(sub)
 				+ '<div class="sub-actions">'
-				+ '<button class="btn secondary" type="button" data-action="refresh:' + esc(sub.id) + '">' + icon('refresh') + '<span>Обновить сервера</span></button>'
-				+ '<button class="btn danger-soft" type="button" data-action="delete:' + esc(sub.id) + '">' + icon('trash') + '<span>Удалить</span></button>'
+				+ '<button class="btn secondary" type="button" data-action="refresh:' + esc(sub.id) + '">' + icon('refresh') + '<span>' + t('Обновить сервера') + '</span></button>'
+				+ '<button class="btn danger-soft" type="button" data-action="delete:' + esc(sub.id) + '">' + icon('trash') + '<span>' + t('Удалить') + '</span></button>'
 				+ '</div></div>';
 		}
 	}
-	return '<div class="card"><div class="section-head"><h2>Подписки</h2><div class="sub-actions">'
-		+ '<button class="btn secondary" type="button" data-action="updatevpn">' + icon('refresh') + '<span>Обновить все сервера</span></button>'
-		+ '<button class="btn" type="button" id="addSubBtn">' + icon('plus') + '<span>Добавить подписку</span></button>'
+	return '<div class="card"><div class="section-head"><h2>' + t('Подписки') + '</h2><div class="sub-actions">'
+		+ '<button class="btn secondary" type="button" data-action="updatevpn">' + icon('refresh') + '<span>' + t('Обновить все сервера') + '</span></button>'
+		+ '<button class="btn" type="button" id="addSubBtn">' + icon('plus') + '<span>' + t('Добавить подписку') + '</span></button>'
 		+ '</div></div>' + items + '</div>';
 }
 
@@ -57,13 +58,13 @@ function serverGroup(title, list, state) {
 		const active = node.id === priority;
 		rows += '<div class="server-row"><div class="server-info"><div class="server-title">'
 			+ '<button class="star-btn' + (active ? ' active' : '') + '" type="button" data-action="priority:' + esc(node.id) + '"'
-			+ ' title="' + (active ? 'Снять приоритет' : 'Сделать приоритетным') + '" aria-label="Приоритет">' + (active ? '★' : '☆') + '</button>'
+			+ ' title="' + (active ? t('Снять приоритет') : t('Сделать приоритетным')) + '" aria-label="' + t('Приоритет') + '">' + (active ? '★' : '☆') + '</button>'
 			+ '<b>' + esc(node.label) + '</b></div>'
 			+ '<span class="note">' + esc(node.type) + ' · ' + esc(node.address) + ':' + esc(node.port) + '</span></div>'
 			+ '<div class="server-actions">'
 			+ '<span class="ping-result" id="ping-' + esc(node.id) + '"></span>'
-			+ '<button class="btn secondary ping-btn" type="button" data-ping-id="' + esc(node.id) + '">' + icon('activity') + '<span>Проверка</span></button>'
-			+ (node.id === main ? '<span class="chip server-choice">выбран</span>' : '<button class="btn server-choice" type="button" data-action="select:' + esc(node.id) + '">' + icon('check') + '<span>Выбрать</span></button>')
+			+ '<button class="btn secondary ping-btn" type="button" data-ping-id="' + esc(node.id) + '">' + icon('activity') + '<span>' + t('Проверка') + '</span></button>'
+			+ (node.id === main ? '<span class="chip server-choice">' + t('выбран') + '</span>' : '<button class="btn server-choice" type="button" data-action="select:' + esc(node.id) + '">' + icon('check') + '<span>' + t('Выбрать') + '</span></button>')
 			+ '</div></div>';
 	}
 	return '<details class="server-group" open><summary class="server-group-head">'
@@ -75,7 +76,7 @@ function serversCard(state) {
 	const nodes = state.nodes || [];
 	let content = '';
 	if (!nodes.length) {
-		content = '<p>Серверов нет. Добавьте или обновите подписку.</p>';
+		content = '<p>' + t('Серверов нет. Добавьте или обновите подписку.') + '</p>';
 	} else {
 		const groups = new Map();
 		for (const node of nodes) {
@@ -95,23 +96,23 @@ function serversCard(state) {
 		for (const [gh, list] of groups) {
 			if (used.has(gh))
 				continue;
-			content += serverGroup('Другие серверы', list, state);
+			content += serverGroup(t('Другие серверы'), list, state);
 		}
 		if (!content)
-			content = '<p>Серверов нет. Добавьте или обновите подписку.</p>';
+			content = '<p>' + t('Серверов нет. Добавьте или обновите подписку.') + '</p>';
 	}
-	return '<div class="card"><div class="section-head"><h2>Доступные серверы</h2>'
-		+ '<button class="btn secondary" type="button" id="checkAllBtn">' + icon('activity') + '<span>Проверить все</span></button></div>'
-		+ content + '<p class="note">Проверка выполняет реальный HTTP-запрос через узел — как обычный трафик через VPN.</p></div>';
+	return '<div class="card"><div class="section-head"><h2>' + t('Доступные серверы') + '</h2>'
+		+ '<button class="btn secondary" type="button" id="checkAllBtn">' + icon('activity') + '<span>' + t('Проверить все') + '</span></button></div>'
+		+ content + '<p class="note">' + t('Проверка выполняет реальный HTTP-запрос через узел — как обычный трафик через VPN.') + '</p></div>';
 }
 
 function addSubscriptionsDialog() {
 	return '<dialog id="addSubDialog" class="modal"><div class="modal-body">'
-		+ '<h2>Добавить подписку</h2>'
+		+ '<h2>' + t('Добавить подписку') + '</h2>'
 		+ '<form id="addSubForm" autocomplete="off">'
-		+ '<label>Ссылка подписки<input type="text" name="url" required pattern="(happ|https)://.+" inputmode="url" placeholder="Вставьте ссылку подписки" autocapitalize="off" spellcheck="false" autocomplete="off"></label>'
-		+ '<div class="modal-actions"><button class="btn" type="submit">Добавить</button>'
-		+ '<button class="btn secondary" type="button" id="addSubCancel">Отмена</button></div>'
+		+ '<label>' + t('Ссылка подписки') + '<input type="text" name="url" required pattern="(happ|https)://.+" inputmode="url" placeholder="' + t('Вставьте ссылку подписки') + '" autocapitalize="off" spellcheck="false" autocomplete="off"></label>'
+		+ '<div class="modal-actions"><button class="btn" type="submit">' + t('Добавить') + '</button>'
+		+ '<button class="btn secondary" type="button" id="addSubCancel">' + t('Отмена') + '</button></div>'
 		+ '</form></div></dialog>';
 }
 
@@ -133,7 +134,7 @@ export function mount(root, ctx) {
 		const res = await ctx.request(action);
 		if (res && res.authed === false)
 			return;
-		ctx.toast(res && res.message ? res.message : (res && res.ok ? 'Готово.' : 'Ошибка.'), res && res.ok ? 'ok' : 'error');
+		ctx.toast(resultMessage(res), res && res.ok ? 'ok' : 'error');
 		if (res && res.ok)
 			await refreshView();
 	}
@@ -146,11 +147,11 @@ export function mount(root, ctx) {
 			return;
 		}
 		if (!res || !res.ok) {
-			ctx.toast('Не удалось обновить подписку.', 'error');
-			progress.finish('Ошибка.', false);
+			ctx.toast(t('Не удалось обновить подписку.'), 'error');
+			progress.finish(t('Ошибка.'), false);
 			return;
 		}
-		progress.finish('Готово.', true);
+		progress.finish(t('Готово.'), true);
 		progress.onClose = refreshView;
 	}
 
@@ -161,17 +162,17 @@ export function mount(root, ctx) {
 			return;
 		button.disabled = true;
 		out.className = 'ping-result';
-		out.textContent = 'проверяем…';
+		out.textContent = t('проверяем…');
 		const res = await ctx.request('ping:' + id);
 		if (res && res.authed === false)
 			return;
 		if (res && res.ok) {
 			const latency = parseFloat(res.latency);
 			out.className = 'ping-result ok';
-			out.textContent = isNaN(latency) ? (res.text || 'ok') : latency.toFixed(1) + ' мс';
+			out.textContent = isNaN(latency) ? (res.text || 'ok') : latency.toFixed(1) + ' ' + t('мс');
 		} else {
 			out.className = 'ping-result warn';
-			out.textContent = (res && res.text) || 'не отвечает';
+			out.textContent = t('не отвечает');
 		}
 		button.disabled = false;
 	}
@@ -203,18 +204,18 @@ export function mount(root, ctx) {
 				return;
 			button.disabled = true;
 			addSubDialog.close();
-			const progress = ctx.openProgress({ title: 'Добавление подписки', desc: 'Загружаем серверы и метаданные…' });
+			const progress = ctx.openProgress({ title: t('Добавление подписки') });
 			const res = await ctx.request('add', { url });
 			if (res && res.authed === false) {
 				progress.close();
 				return;
 			}
 			if (!res || !res.ok) {
-				ctx.toast('Не удалось добавить подписку.', 'error');
-				progress.finish('Ошибка.', false);
+				ctx.toast(t('Не удалось добавить подписку.'), 'error');
+				progress.finish(t('Ошибка.'), false);
 				return;
 			}
-			progress.finish('Готово.', true);
+			progress.finish(t('Готово.'), true);
 			progress.onClose = refreshView;
 		});
 	}
@@ -226,7 +227,7 @@ export function mount(root, ctx) {
 				return;
 			checkAllBtn.disabled = true;
 			const oldText = checkAllBtn.textContent;
-			checkAllBtn.textContent = 'Проверяем…';
+			checkAllBtn.textContent = t('Проверяем…');
 			const buttons = Array.from(root.querySelectorAll('.ping-btn'));
 			await Promise.all(buttons.map(pingNode));
 			checkAllBtn.disabled = false;
@@ -254,11 +255,11 @@ export function mount(root, ctx) {
 			return;
 		}
 		if (action.startsWith('delete:')) {
-			await simpleAction(action, 'Удалить подписку?');
+			await simpleAction(action, t('Удалить подписку?'));
 			return;
 		}
 		if (action.startsWith('refresh:')) {
-			await longAction('Обновление подписки', 'Обновляем серверы и метаданные…', action);
+			await longAction(t('Обновление подписки'), '', action);
 		}
 	});
 }
