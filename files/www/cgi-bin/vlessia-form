@@ -728,12 +728,12 @@ function get_hp_state() {
 	return { running: running, enabled: enabled, raw: st };
 }
 
-function reboot_schedule_info() {
-	let raw = trim(run('uci -q get vlessia.main.schedule_reboot 2>/dev/null'));
+function daily_schedule_info(option, fallback, default_time) {
+	let raw = trim(run('uci -q get vlessia.main.' + option + ' 2>/dev/null'));
 	if (!length(raw))
-		raw = '0 4 * * *';
+		raw = fallback;
 	let enabled = !(raw == 'off' || raw == '0' || raw == 'false' || raw == 'no');
-	let time = '04:00';
+	let time = default_time;
 	let days = [0, 1, 2, 3, 4, 5, 6];
 	let m = match(raw, /^(\d{1,2})\s+(\d{1,2})\s+\*\s+\*\s+(\*|[0-6](,[0-6])*)$/);
 	if (m) {
@@ -747,6 +747,28 @@ function reboot_schedule_info() {
 		}
 	}
 	return { enabled: enabled, time: time, days: days, cron: raw };
+}
+
+function reboot_schedule_info() {
+	return daily_schedule_info('schedule_reboot', '0 4 * * *', '04:00');
+}
+
+function subscription_schedule_info() {
+	return daily_schedule_info('schedule_subscriptions', '30 3 * * *', '03:30');
+}
+
+function traffic_schedule_info() {
+	let raw = trim(run('uci -q get vlessia.main.schedule_traffic 2>/dev/null'));
+	if (!length(raw))
+		raw = '*/30 * * * *';
+	let enabled = !(raw == 'off' || raw == '0' || raw == 'false' || raw == 'no');
+	let interval = 30;
+	let m = match(raw, /^\*\/(\d{1,4})\s+\*\s+\*\s+\*\s+\*$/);
+	if (m)
+		interval = int(m[1]);
+	else if (raw == '0 * * * *')
+		interval = 60;
+	return { enabled: enabled, interval: interval, cron: raw };
 }
 
 function wait_hp_running(secs) {
@@ -1471,7 +1493,11 @@ if (action == 'state') {
 		subscriptions: subs,
 		routes: get_custom_routes(),
 		mode: { id: route_mode, title: routing_mode_title(route_mode), modes: routing_modes() },
-		settings: { reboot: reboot_schedule_info() },
+		settings: {
+			reboot: reboot_schedule_info(),
+			subscriptions: subscription_schedule_info(),
+			traffic: traffic_schedule_info()
+		},
 		main_node: main_node,
 		main_label: main_label,
 		priority: get_priority()
@@ -1887,6 +1913,108 @@ if (action == 'set_reboot_schedule') {
 		finish('Расписание перезагрузки сохранено: ' + time + '.', 'ok');
 	finish('Перезагрузка по расписанию отключена.', 'ok');
 	exit(0);
+}
+
+if (action == 'set_update_schedule') {
+	let subsEnabled = (form.subs_enabled == '1' || form.subs_enabled == 'true' || form.subs_enabled == 'on' || form.subs_enabled == 'yes');
+	let subsSchedule = 'off';
+	if (subsEnabled) {
+		let time = trim(form.subs_time || '');
+		let m = match(time, /^([01]?[0-9]|2[0-3]):([0-5][0-9])$/);
+		if (!m)
+			finish('Укажите время обновления подписок в формате ЧЧ:ММ.', 'error');
+		let hour = int(m[1]), minute = int(m[2]);
+		let days = [];
+		let seen = {};
+		for (let d in split(form.subs_days || '', ',')) {
+			let day = trim(d);
+			if (match(day, /^[0-6]$/) && !(day in seen)) {
+				seen[day] = true;
+				push(days, int(day));
+			}
+		}
+		if (!length(days))
+			finish('Выберите хотя бы один день обновления подписок.', 'error');
+		let daySpec = '*';
+		if (length(days) < 7) {
+			daySpec = '';
+			for (let i = 0; i < length(days); i++)
+				daySpec += (i ? ',' : '') + days[i];
+		}
+		subsSchedule = minute + ' ' + hour + ' * * ' + daySpec;
+	}
+	let trafficEnabled = (form.traffic_enabled == '1' || form.traffic_enabled == 'true' || form.traffic_enabled == 'on' || form.traffic_enabled == 'yes');
+	let trafficSchedule = 'off';
+	if (trafficEnabled) {
+		let interval = int(form.traffic_interval || '30');
+		if (interval < 5 || interval > 1440)
+			finish('Интервал обновления трафика: от 5 до 1440 минут.', 'error');
+		trafficSchedule = (interval == 60) ? '0 * * * *' : ('*/' + interval + ' * * * *');
+	}
+	run('uci -q set vlessia.main.schedule_subscriptions=' + sh_quote(subsSchedule) + ' 2>&1');
+	run('uci -q set vlessia.main.schedule_traffic=' + sh_quote(trafficSchedule) + ' 2>&1');
+	let out = trim(run('uci commit vlessia 2>&1'));
+	if (length(out))
+		finish('Не удалось сохранить расписания обновлений.', 'error');
+	run('/root/vlessia-apply.sh >/dev/null 2>&1');
+	finish('Расписания обновлений сохранены.', 'ok');
+	exit(0);
+}
+
+if (action == 'restart_vpn') {
+	run('/etc/init.d/homeproxy restart >/dev/null 2>&1');
+	wait_hp_running(10);
+	let hp = get_hp_state();
+	let msg = hp.running ? 'VPN перезапущен.' : 'VPN не запустился. Проверьте логи.';
+	if (form.format == 'json')
+		respond_json({ ok: hp.running, running: hp.running, text: msg });
+	finish(msg, hp.running ? 'ok' : 'error');
+}
+
+if (action == 'check_exit') {
+	let raw = run('/usr/bin/curl -sS --max-time 12 https://www.cloudflare.com/cdn-cgi/trace 2>/dev/null');
+	let ip = '', country = '', colo = '';
+	for (let line in split(raw, '\n')) {
+		let s = trim(line);
+		if (substr(s, 0, 3) == 'ip=')
+			ip = substr(s, 3);
+		else if (substr(s, 0, 4) == 'loc=')
+			country = substr(s, 4);
+		else if (substr(s, 0, 5) == 'colo=')
+			colo = substr(s, 5);
+	}
+	if (!length(ip)) {
+		if (form.format == 'json')
+			respond_json({ ok: false, text: 'Не удалось проверить внешний IP.' });
+		finish('Не удалось проверить внешний IP.', 'error');
+	}
+	if (form.format == 'json')
+		respond_json({ ok: true, ip: ip, country: country, colo: colo });
+	finish('Внешний IP: ' + ip + (length(country) ? ' (' + country + ')' : ''), 'ok');
+}
+
+if (action == 'diagnostics') {
+	let hp = get_hp_state();
+	let log = trim(run('tail -n 80 /tmp/vlessia-apply.log 2>/dev/null'));
+	let names = {};
+	for (let sub in get_happ_subs())
+		names[sub.id] = sub.name;
+	let errors = [];
+	let happ = get_happ_status();
+	if (happ && type(happ.subscriptions) == 'array') {
+		for (let s in happ.subscriptions) {
+			if (s && length(s.last_error))
+				push(errors, { name: names[s.id] || s.id, error: s.last_error });
+		}
+	}
+	if (form.format == 'json')
+		respond_json({
+			ok: true,
+			hp: { running: hp.running, enabled: hp.enabled },
+			apply_log: log,
+			subscription_errors: errors
+		});
+	finish('Диагностика недоступна в HTML-режиме.', 'warn');
 }
 
 if (action == 'vpn_off') {

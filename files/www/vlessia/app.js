@@ -1,10 +1,14 @@
-import { api } from './api.js?v=1.1.0-16';
-import { toast, openProgress } from './ui.js?v=1.1.0-16';
-import { renderHeader } from './header.js?v=1.1.0-16';
-import { t, getLang } from './i18n.js?v=1.1.0-16';
-import * as dashboard from './views/dashboard.js?v=1.1.0-16';
-import * as routing from './views/routing.js?v=1.1.0-16';
-import * as settings from './views/settings.js?v=1.1.0-16';
+import { api } from './api.js?v=1.1.0-17';
+import { toast, openProgress } from './ui.js?v=1.1.0-17';
+import { renderHeader } from './header.js?v=1.1.0-17';
+import { t, getLang } from './i18n.js?v=1.1.0-17';
+import { initTheme } from './theme.js?v=1.1.0-17';
+import * as dashboard from './views/dashboard.js?v=1.1.0-17';
+import * as routing from './views/routing.js?v=1.1.0-17';
+import * as settings from './views/settings.js?v=1.1.0-17';
+import * as diagnostics from './views/diagnostics.js?v=1.1.0-17';
+
+initTheme();
 
 const appEl = document.getElementById('app');
 
@@ -13,7 +17,8 @@ let state = null;
 const routes = {
 	'': { title: 'панель управления VPN', view: dashboard },
 	'routing': { title: 'маршрутизация', view: routing },
-	'settings': { title: 'настройки', view: settings }
+	'settings': { title: 'настройки', view: settings },
+	'diagnostics': { title: 'диагностика', view: diagnostics }
 };
 
 function setSubtitle(text) {

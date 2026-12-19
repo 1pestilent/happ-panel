@@ -1,7 +1,7 @@
-import { esc, trafficHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-16';
-import { runJob, runVpn } from '../actions.js?v=1.1.0-16';
-import { icon } from '../icons.js?v=1.1.0-16';
-import { t, resultMessage } from '../i18n.js?v=1.1.0-16';
+import { esc, trafficHtml, expiryHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-17';
+import { runJob, runVpn } from '../actions.js?v=1.1.0-17';
+import { icon } from '../icons.js?v=1.1.0-17';
+import { t, resultMessage } from '../i18n.js?v=1.1.0-17';
 
 function statusCard(state) {
 	const running = !!(state.hp && state.hp.running);
@@ -27,6 +27,7 @@ function subscriptionsCard(state) {
 				+ '<div class="sub-meta">' + statusBadges(sub)
 				+ '<span class="note">' + esc(updatedLabel(sub.status)) + '</span></div></div>'
 				+ trafficHtml(sub)
+				+ expiryHtml(sub)
 				+ '<div class="subscription-actions">'
 				+ '<button class="btn secondary small" type="button" data-action="refresh:' + esc(sub.id) + '">' + icon('refresh') + '<span>' + t('Обновить') + '</span></button>'
 				+ '<button class="btn danger-soft small" type="button" data-action="delete:' + esc(sub.id) + '">' + icon('trash') + '<span>' + t('Удалить') + '</span></button>'

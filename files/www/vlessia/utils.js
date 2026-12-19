@@ -1,4 +1,4 @@
-import { t, getLang } from './i18n.js?v=1.1.0-16';
+import { t, getLang } from './i18n.js?v=1.1.0-17';
 
 export function esc(value) {
 	return String(value == null ? '' : value)
@@ -51,6 +51,26 @@ export function trafficHtml(sub) {
 	}
 	return '<div class="traffic"><div class="traffic-bar unlimited"></div>'
 		+ '<span class="traffic-text">' + esc(t('безлимит') + ' · ' + fmtBytes(ui.used)) + '</span></div>';
+}
+
+export function expiryHtml(sub) {
+	if (!sub || !sub.userinfo)
+		return '';
+	const ui = parseUserinfo(sub.userinfo);
+	if (!ui.expire)
+		return '';
+	const ms = ui.expire > 1000000000000 ? ui.expire : ui.expire * 1000;
+	const date = new Date(ms);
+	if (isNaN(date.getTime()))
+		return '';
+	const formatted = new Intl.DateTimeFormat(getLang() === 'ru' ? 'ru-RU' : 'en-GB', {
+		day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Moscow'
+	}).format(date);
+	const days = Math.ceil((ms - Date.now()) / 86400000);
+	if (days < 0)
+		return '<div class="subscription-expiry expired">' + esc(t('подписка истекла {date}', { date: formatted })) + '</div>';
+	return '<div class="subscription-expiry' + (days <= 3 ? ' soon' : '') + '">'
+		+ esc(t('до {date} · осталось {days} дн.', { date: formatted, days })) + '</div>';
 }
 
 export function statusBadges(sub) {

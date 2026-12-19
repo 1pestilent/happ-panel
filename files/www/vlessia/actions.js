@@ -1,4 +1,4 @@
-import { t } from './i18n.js?v=1.1.0-16';
+import { t } from './i18n.js?v=1.1.0-17';
 
 function jobLabel(state) {
 	if (state === '' || state === 'running') return t('Выполняется…');
@@ -17,6 +17,24 @@ export async function runVpn(ctx, action) {
 	}
 	if (!res || !res.ok) {
 		ctx.toast(t('Не удалось изменить состояние VPN.'), 'error');
+		progress.finish(t('Ошибка.'), false);
+		return;
+	}
+	progress.finish(t('Готово.'), true);
+	progress.onClose = () => ctx.refresh();
+}
+
+export async function runVpnRestart(ctx) {
+	if (!confirm(t('Перезапустить VPN? Подключение прервётся на несколько секунд.')))
+		return;
+	const progress = ctx.openProgress({ title: t('Перезапуск VPN') });
+	const res = await ctx.request('restart_vpn');
+	if (res && res.authed === false) {
+		progress.close();
+		return;
+	}
+	if (!res || !res.ok) {
+		ctx.toast(t('Не удалось перезапустить VPN.'), 'error');
 		progress.finish(t('Ошибка.'), false);
 		return;
 	}
