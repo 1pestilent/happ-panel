@@ -77,3 +77,21 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:
   #headerStatus .status-hero{padding:16px}
   #headerStatus .status-grid-inner{padding:10px 14px 14px}
 }
+
+
+#headerStatus .status-vpn-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0 0 0 auto;padding:10px 16px;border-radius:999px;border:1px solid rgba(22,101,52,.22);background:rgba(255,255,255,.78);color:#166534;box-shadow:0 6px 18px rgba(22,101,52,.10);font-weight:700;font-size:.92rem;letter-spacing:.01em;line-height:1;transition:background .15s,border-color .15s,box-shadow .15s,transform .15s}
+#headerStatus .status-vpn-btn:hover{background:#fff;border-color:rgba(22,101,52,.36);box-shadow:0 8px 22px rgba(22,101,52,.15);transform:translateY(-1px)}
+#headerStatus .status-vpn-btn:active{transform:translateY(0)}
+#headerStatus .status-vpn-btn:focus-visible{outline:3px solid rgba(37,99,235,.35);outline-offset:2px}
+#headerStatus .status-vpn-btn.is-start{background:#166534;border-color:#166534;color:#fff;box-shadow:0 8px 20px rgba(22,101,52,.22)}
+#headerStatus .status-vpn-btn.is-start:hover{background:#14532d;border-color:#14532d;box-shadow:0 10px 24px rgba(22,101,52,.28)}
+#headerStatus .vpn-action-icon{width:17px;height:17px;flex:none}
+@media(prefers-color-scheme:dark){
+  #headerStatus .status-vpn-btn{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.16);color:#d1fae5;box-shadow:none}
+  #headerStatus .status-vpn-btn:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.26)}
+  #headerStatus .status-vpn-btn.is-start{background:#166534;border-color:#166534;color:#fff}
+  #headerStatus .status-vpn-btn.is-start:hover{background:#14532d;border-color:#14532d}
+}
+@media(max-width:520px){
+  #headerStatus .status-vpn-btn{width:100%;margin:4px 0 0;padding:11px 16px}
+}
