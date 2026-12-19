@@ -1,10 +1,18 @@
-import { esc, trafficHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-4';
-import { runJob, runVpn } from '../actions.js?v=1.1.0-4';
-import { icon } from '../icons.js?v=1.1.0-4';
-import { t, modeInfo, resultMessage } from '../i18n.js?v=1.1.0-4';
+import { esc, trafficHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-5';
+import { runJob, runVpn } from '../actions.js?v=1.1.0-5';
+import { icon, flag } from '../icons.js?v=1.1.0-5';
+import { t, modeInfo, resultMessage } from '../i18n.js?v=1.1.0-5';
 
 function modeTitle(state) {
 	return modeInfo(state.mode && state.mode.id, 'title') || (state.mode && state.mode.title) || '—';
+}
+
+function modeSymbol(state) {
+	const id = state.mode && state.mode.id;
+	if (id === 'proxy_banned_ru') return flag('ru');
+	if (id === 'bypass_cn') return flag('cn');
+	if (id === 'bypass_ir') return flag('ir');
+	return icon('globe');
 }
 
 function statusCard(state) {
@@ -21,7 +29,7 @@ function statusCard(state) {
 		+ '<div class="status-grid status-grid-inner">'
 		+ '<div class="stat"><div class="stat-label">' + t('Серверов') + '</div><div class="stat-value">' + (state.nodes || []).length + '</div></div>'
 		+ '<div class="stat"><div class="stat-label">' + t('Подписок') + '</div><div class="stat-value">' + (state.subscriptions || []).length + '</div></div>'
-		+ '<div class="stat"><div class="stat-label">' + t('Режим') + '</div><div class="stat-value">' + esc(modeTitle(state)) + '</div></div>'
+		+ '<div class="stat"><div class="stat-label">' + t('Режим') + '</div><div class="stat-value mode-value">' + modeSymbol(state) + '<span>' + esc(modeTitle(state)) + '</span></div></div>'
 		+ '<div class="stat"><div class="stat-label">' + t('Автозапуск') + '</div><div class="stat-value">'
 		+ (state.hp && state.hp.enabled ? '<span class="badge on">' + t('Включён') + '</span>' : '<span class="badge off">' + t('Выключен') + '</span>')
 		+ '</div></div></div></div>';
