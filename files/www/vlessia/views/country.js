@@ -5,32 +5,22 @@ export function mount(root, ctx) {
 	const state = ctx.state;
 	const current = state.mode && state.mode.id || '';
 	const modes = state.mode && state.mode.modes || [];
-	const currentTitle = modeInfo(current, 'title') || (state.mode && state.mode.title) || '—';
 
 	let options = '';
-	let descriptions = '';
 	for (const mode of modes) {
 		const title = modeInfo(mode.id, 'title') || mode.title;
-		const policy = modeInfo(mode.id, 'policy') || mode.policy;
-		const desc = modeInfo(mode.id, 'desc') || mode.desc;
 		options += '<option value="' + esc(mode.id) + '"' + (mode.id === current ? ' selected' : '') + '>'
-			+ esc(title) + ' — ' + esc(policy) + '</option>';
-		descriptions += '<div class="mode-row"><b>' + esc(title) + '</b>'
-			+ '<div class="note">' + esc(policy) + '. ' + esc(desc) + '</div></div>';
+			+ esc(title) + '</option>';
 	}
 
 	root.innerHTML = '<div class="view-head">'
 		+ '<button class="btn secondary small" type="button" id="backBtn">' + t('← Назад в панель') + '</button>'
-		+ '<h2>' + t('Страна и политика обхода') + '</h2></div>'
-		+ '<div class="card">'
-		+ '<p class="note">' + t('Выбор страны уже задаёт политику: что идёт напрямую, а что через VPN. Для точечных исключений используйте «Маршрутизацию».') + '</p>'
-		+ '<p class="note">' + t('Сейчас:') + ' <b>' + esc(currentTitle) + '</b>'
-		+ (current ? ' <span class="note">(' + esc(current) + ')</span>' : '') + '</p>'
+		+ '<h2>' + t('Страна') + '</h2></div>'
+		+ '<div class="card country-card">'
 		+ '<form id="countryForm">'
-		+ '<label>' + t('Страна') + '<select name="mode">' + options + '</select></label>'
+		+ '<select name="mode" aria-label="' + t('Страна') + '">' + options + '</select>'
 		+ '<button class="btn" type="submit">' + t('Применить') + '</button>'
-		+ '</form></div>'
-		+ '<div class="card"><h2>' + t('Режимы') + '</h2>' + descriptions + '</div>';
+		+ '</form></div>';
 
 	root.querySelector('#backBtn').addEventListener('click', () => ctx.navigate(''));
 
