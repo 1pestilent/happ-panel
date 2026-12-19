@@ -46,21 +46,34 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:
 .brand-header{display:block;padding:0}
 .brand-main{display:flex;align-items:center;gap:14px;padding:18px 20px}
 #headerStatus:empty{display:none}
-#headerStatus .status-card{background:transparent;box-shadow:none;border-radius:0;margin:0;padding:0}
-#headerStatus .status-hero{background:rgba(255,255,255,.07);border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.08);border-radius:0;padding:14px 20px 16px;margin:0;color:#fff}
-#headerStatus .status-hero.off{background:rgba(127,29,29,.22)}
-#headerStatus .status-title{color:#fff}
-#headerStatus .status-hero.off .status-title{color:#fecaca}
-#headerStatus .status-eyebrow{color:rgba(219,234,254,.8)}
-#headerStatus .status-sub{color:rgba(219,234,254,.78)}
-#headerStatus .status-grid-inner{padding:0 20px 18px;gap:10px}
-#headerStatus .stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
-#headerStatus .stat-label{color:rgba(219,234,254,.78)}
-#headerStatus .stat-value{color:#fff}
-#headerStatus .badge.on{background:rgba(34,197,94,.2);color:#bbf7d0}
-#headerStatus .badge.off{background:rgba(239,68,68,.2);color:#fecaca}
+#headerStatus .status-card{background:#fff;box-shadow:none;border-radius:0 0 18px 18px;margin:0;padding:0;overflow:hidden}
+#headerStatus .status-hero{background:linear-gradient(135deg,#ecfdf5,#fff);border-top:none;border-bottom:1px solid #e5e7eb;border-radius:0;padding:20px 22px;margin:0;color:#1d2330}
+#headerStatus .status-hero.off{background:linear-gradient(135deg,#fef2f2,#fff)}
+#headerStatus .status-title{color:#166534}
+#headerStatus .status-hero.off .status-title{color:#991b1b}
+#headerStatus .status-eyebrow{color:#64748b}
+#headerStatus .status-sub{color:#64748b}
+#headerStatus .status-grid-inner{padding:14px 20px 18px;gap:12px}
+#headerStatus .stat{background:#f8fafc;border:1px solid #e5e7eb}
+#headerStatus .stat-label{color:#64748b}
+#headerStatus .stat-value{color:#1d2330}
+#headerStatus .badge.on{background:#dcfce7;color:#166534}
+#headerStatus .badge.off{background:#fee2e2;color:#991b1b}
+@media(prefers-color-scheme:dark){
+  #headerStatus .status-card{background:#1b2027}
+  #headerStatus .status-hero{background:linear-gradient(135deg,#052e16,#1b2027);border-color:#30363d;color:#e8eaed}
+  #headerStatus .status-hero.off{background:linear-gradient(135deg,#450a0a,#1b2027)}
+  #headerStatus .status-title{color:#bbf7d0}
+  #headerStatus .status-hero.off .status-title{color:#fecaca}
+  #headerStatus .status-eyebrow,#headerStatus .status-sub{color:#a9b1bd}
+  #headerStatus .stat{background:#111418;border-color:#30363d}
+  #headerStatus .stat-label{color:#a9b1bd}
+  #headerStatus .stat-value{color:#e8eaed}
+  #headerStatus .badge.on{background:#14532d;color:#bbf7d0}
+  #headerStatus .badge.off{background:#450a0a;color:#fecaca}
+}
 @media(max-width:520px){
   .brand-main{padding:15px 16px;gap:12px}
-  #headerStatus .status-hero{padding:14px 16px 16px}
-  #headerStatus .status-grid-inner{padding:0 16px 16px}
+  #headerStatus .status-hero{padding:16px}
+  #headerStatus .status-grid-inner{padding:10px 14px 14px}
 }
