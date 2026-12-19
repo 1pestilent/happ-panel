@@ -1,7 +1,7 @@
-import { esc, trafficHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-15';
-import { runJob, runVpn } from '../actions.js?v=1.1.0-15';
-import { icon } from '../icons.js?v=1.1.0-15';
-import { t, resultMessage } from '../i18n.js?v=1.1.0-15';
+import { esc, trafficHtml, statusBadges, updatedLabel } from '../utils.js?v=1.1.0-16';
+import { runJob, runVpn } from '../actions.js?v=1.1.0-16';
+import { icon } from '../icons.js?v=1.1.0-16';
+import { t, resultMessage } from '../i18n.js?v=1.1.0-16';
 
 function statusCard(state) {
 	const running = !!(state.hp && state.hp.running);
@@ -23,20 +23,20 @@ function subscriptionsCard(state) {
 		items = '<p class="sub-empty">' + t('Подписок пока нет. Добавьте первую — она появится здесь.') + '</p>';
 	} else {
 		for (const sub of subs) {
-			items += '<div class="sub-item"><div class="sub-main"><div class="sub-name">' + esc(sub.name) + '</div>'
+			items += '<div class="subscription-card"><div class="sub-main"><div class="sub-name">' + esc(sub.name) + '</div>'
 				+ '<div class="sub-meta">' + statusBadges(sub)
 				+ '<span class="note">' + esc(updatedLabel(sub.status)) + '</span></div></div>'
 				+ trafficHtml(sub)
-				+ '<div class="sub-actions">'
-				+ '<button class="btn secondary" type="button" data-action="refresh:' + esc(sub.id) + '">' + icon('refresh') + '<span>' + t('Обновить') + '</span></button>'
-				+ '<button class="btn danger-soft" type="button" data-action="delete:' + esc(sub.id) + '">' + icon('trash') + '<span>' + t('Удалить') + '</span></button>'
+				+ '<div class="subscription-actions">'
+				+ '<button class="btn secondary small" type="button" data-action="refresh:' + esc(sub.id) + '">' + icon('refresh') + '<span>' + t('Обновить') + '</span></button>'
+				+ '<button class="btn danger-soft small" type="button" data-action="delete:' + esc(sub.id) + '">' + icon('trash') + '<span>' + t('Удалить') + '</span></button>'
 				+ '</div></div>';
 		}
 	}
-	return '<div class="card"><div class="section-head"><h2>' + t('Подписки') + '</h2><div class="sub-actions">'
-		+ '<button class="btn secondary" type="button" data-action="updatevpn">' + icon('refresh') + '<span>' + t('Обновить все') + '</span></button>'
-		+ '<button class="btn" type="button" id="addSubBtn">' + icon('plus') + '<span>' + t('Добавить подписку') + '</span></button>'
-		+ '</div></div>' + items + '</div>';
+	return '<div class="card panel-card subscriptions-card"><div class="section-head panel-head"><h2>' + t('Подписки') + '</h2><div class="panel-actions">'
+		+ '<button class="btn secondary small" type="button" data-action="updatevpn">' + icon('refresh') + '<span>' + t('Обновить все') + '</span></button>'
+		+ '<button class="btn small" type="button" id="addSubBtn">' + icon('plus') + '<span>' + t('Добавить подписку') + '</span></button>'
+		+ '</div></div><div class="subscription-list">' + items + '</div></div>';
 }
 
 function nodeTech(node) {
@@ -62,7 +62,7 @@ function serverGroup(title, list, state) {
 			+ '<button class="star-btn' + (active ? ' active' : '') + '" type="button" data-action="priority:' + esc(node.id) + '"'
 			+ ' title="' + (active ? t('Снять приоритет') : t('Сделать приоритетным')) + '" aria-label="' + t('Приоритет') + '">' + (active ? '★' : '☆') + '</button>'
 			+ '<b>' + esc(node.label) + '</b></div>'
-			+ (nodeTech(node) ? '<span class="note">' + esc(nodeTech(node)) + '</span>' : '') + '</div>'
+			+ (nodeTech(node) ? '<span class="server-tech">' + esc(nodeTech(node)) + '</span>' : '') + '</div>'
 			+ '<div class="server-actions">'
 			+ '<span class="ping-result" id="ping-' + esc(node.id) + '"></span>'
 			+ '<button class="btn secondary ping-btn" type="button" data-ping-id="' + esc(node.id) + '">' + icon('activity') + '<span>' + t('Пинг') + '</span></button>'
@@ -103,8 +103,8 @@ function serversCard(state) {
 		if (!content)
 			content = '<p>' + t('Серверов нет. Добавьте или обновите подписку.') + '</p>';
 	}
-	return '<div class="card"><div class="section-head"><h2>' + t('Доступные серверы') + '</h2>'
-		+ '<button class="btn secondary" type="button" id="checkAllBtn">' + icon('activity') + '<span>' + t('Пинговать все') + '</span></button></div>'
+	return '<div class="card panel-card servers-card"><div class="section-head panel-head"><h2>' + t('Доступные серверы') + '</h2>'
+		+ '<button class="btn secondary small" type="button" id="checkAllBtn">' + icon('activity') + '<span>' + t('Пинговать все') + '</span></button></div>'
 		+ content + '</div>';
 }
 
